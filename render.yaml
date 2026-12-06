@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: nhom5-behavioral-ai-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_SHEET_WEBHOOK
+        sync: false
+      - key: DB_PATH
+        value: /app/data/behavioral_ai.db
