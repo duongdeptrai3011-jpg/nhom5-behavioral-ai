@@ -252,12 +252,18 @@
           <div id="camVerdict" class="cam-verdict">Bấm BẮT ĐẦU QUÉT hoặc UPLOAD VIDEO để phân tích</div>
         </div>
 
-        <div class="ecg-card">
+        <div id="ecgCard" class="ecg-card">
           <div class="ecg-head">
-            <span>SÓNG CĂNG THẲNG &amp; NÓI DỐI</span>
-            <span id="ecgBadge" style="color:var(--cyan)">TRUNG THỰC · 90%</span>
+            <span style="display:flex;align-items:center;gap:6px;color:rgba(255,255,255,0.75)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M6 12h3l2-4 2.5 8 2-4H18"/></svg>
+              SÓNG CĂNG THẲNG &amp; NÓI DỐI
+            </span>
+            <span id="ecgBadge" class="ecg-badge">TRUNG THỰC · 88%</span>
           </div>
-          <canvas id="ecgCanvas" width="380" height="68" style="width:100%;height:68px"></canvas>
+          <div class="ecg-wave-box" id="ecgWaveBox">
+            <canvas id="ecgCanvas" width="380" height="58" style="width:100%;height:58px;display:block"></canvas>
+          </div>
+          <div class="ecg-bar-bg"><div id="ecgBarFill" class="ecg-bar-fill"></div></div>
         </div>
       </section>
 

@@ -376,35 +376,111 @@
   let faceMesh = null;
   let rafId = null;
   let headAligned = false;
-  let truthScore = 90;
-  let lastExpr = "BÌNH TĨNH · TRUNG THỰC";
-  let ecgHistory = new Array(50).fill(90);
+  let truthScore = 88.0;
+  let stressLevel = 0.14;
+  let lastExpr = "TRUNG TÍNH / BÌNH TĨNH";
+  let waveSamples = new Array(56).fill(0);
+  let waveTick = 0;
   let quizInterval = null;
+  let lastLandmarks = null;
+  let lastState = null;
+  let prevGazeH = null, prevGazeV = null, prevYaw = null, prevMar = null, prevBrow = null;
+  let prevEyeClosed = false;
+
+  function hudAccentColor() {
+    if (truthScore < 52) return "#ff4d6d";
+    if (truthScore < 72) return "#ffb703";
+    return "#35d6b0";
+  }
+
+  // Exact _startPolygraphWaveLoop + _PolygraphWavePainter from Flutter (75ms QRS spikes)
+  setInterval(() => {
+    waveTick += 1;
+    const phase = waveTick % 16;
+    const active = (camActive || videoMode) && lastLandmarks;
+    const amp = active ? (0.25 + stressLevel * 0.72) : 0.14;
+    let val = 0;
+    if (phase === 5) val = amp * 0.95;
+    else if (phase === 6) val = -amp * 0.55;
+    else if (phase === 7) val = amp * 0.28;
+    else val = Math.sin(waveTick * 0.55) * (0.04 + stressLevel * 0.18);
+
+    if (active) stressLevel = Math.max(0.10, Math.min(0.98, stressLevel * 0.985));
+    waveSamples.shift();
+    waveSamples.push(val);
+    if (currentTab === 1) drawEcg();
+  }, 75);
 
   function drawEcg() {
     const w = ecgCanvas.width;
     const h = ecgCanvas.height;
+    const col = hudAccentColor();
     eCtx.clearRect(0, 0, w, h);
-    eCtx.strokeStyle = "#2b2f35";
-    eCtx.lineWidth = 1;
-    eCtx.beginPath();
-    eCtx.moveTo(0, h / 2);
-    eCtx.lineTo(w, h / 2);
+
+    // Oscilloscope grid
+    eCtx.strokeStyle = col === "#ff4d6d" ? "rgba(255,77,109,0.12)" : col === "#ffb703" ? "rgba(255,183,3,0.12)" : "rgba(53,214,176,0.12)";
+    eCtx.lineWidth = 0.8;
+    for (let y = 12; y < h; y += 14) {
+      eCtx.beginPath(); eCtx.moveTo(0, y); eCtx.lineTo(w, y); eCtx.stroke();
+    }
+    for (let x = 18; x < w; x += 22) {
+      eCtx.beginPath(); eCtx.moveTo(x, 0); eCtx.lineTo(x, h); eCtx.stroke();
+    }
+
+    const midY = h * 0.52;
+    const stepX = w / (waveSamples.length - 1);
+    const buildPath = () => {
+      eCtx.beginPath();
+      waveSamples.forEach((v, i) => {
+        const x = i * stepX;
+        const clamped = Math.max(-1, Math.min(1, v));
+        const y = Math.max(4, Math.min(h - 4, midY - clamped * (h * 0.42)));
+        if (i === 0) eCtx.moveTo(x, y); else eCtx.lineTo(x, y);
+      });
+    };
+
+    // Glow pass
+    eCtx.save();
+    eCtx.strokeStyle = col;
+    eCtx.globalAlpha = 0.35;
+    eCtx.lineWidth = 5;
+    eCtx.lineCap = "round";
+    eCtx.shadowColor = col;
+    eCtx.shadowBlur = 8;
+    buildPath();
+    eCtx.stroke();
+    eCtx.restore();
+
+    // Core sharp line
+    eCtx.strokeStyle = col;
+    eCtx.lineWidth = 2;
+    eCtx.lineCap = "round";
+    buildPath();
     eCtx.stroke();
 
-    eCtx.strokeStyle = truthScore >= 70 ? "#35d6b0" : "#ff5d6c";
-    eCtx.lineWidth = 2.2;
-    eCtx.beginPath();
-    ecgHistory.forEach((val, i) => {
-      const x = (i / (ecgHistory.length - 1)) * w;
-      const jitter = Math.sin(Date.now() * 0.015 + i) * (truthScore < 70 ? 11 : 4);
-      const y = h - (val / 100) * (h - 16) - 8 + jitter;
-      if (i === 0) eCtx.moveTo(x, y);
-      else eCtx.lineTo(x, y);
-    });
-    eCtx.stroke();
-    $("ecgBadge").textContent = `${truthScore >= 70 ? "TRUNG THỰC" : "CẢNH BÁO NÓI DỐI"} · ${truthScore}%`;
-    $("ecgBadge").style.color = truthScore >= 70 ? "#35d6b0" : "#ff5d6c";
+    // Live white tip dot
+    const lastV = Math.max(-1, Math.min(1, waveSamples[waveSamples.length - 1]));
+    const lastY = Math.max(4, Math.min(h - 4, midY - lastV * (h * 0.42)));
+    eCtx.fillStyle = "#ffffff";
+    eCtx.beginPath(); eCtx.arc(w - 3, lastY, 3.4, 0, Math.PI * 2); eCtx.fill();
+
+    const pct = Math.round(truthScore);
+    const badge = $("ecgBadge");
+    if (badge) {
+      badge.textContent = pct < 52
+        ? `CẢNH BÁO NÓI DỐI · ${pct}%`
+        : pct < 72
+        ? `NGHI NGỜ · ${pct}%`
+        : `TRUNG THỰC · ${pct}%`;
+      badge.style.color = col;
+      badge.style.background = col === "#ff4d6d" ? "rgba(255,77,109,0.16)" : col === "#ffb703" ? "rgba(255,183,3,0.16)" : "rgba(53,214,176,0.16)";
+    }
+    if ($("ecgCard")) $("ecgCard").style.borderColor = `${col}59`;
+    if ($("ecgWaveBox")) $("ecgWaveBox").style.borderColor = `${col}59`;
+    if ($("ecgBarFill")) {
+      $("ecgBarFill").style.width = `${pct}%`;
+      $("ecgBarFill").style.background = col;
+    }
   }
 
   const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109, 10];
@@ -426,8 +502,6 @@
     276,283,282,295,372,340,346,347,348,349,350,357,465,383,300,293,334,296,336,285,417
   ]);
 
-  let lastLandmarks = null;
-  let lastAuTag = null;
   let scanBusy = false;
 
   function syncScanCanvasSize() {
@@ -543,9 +617,9 @@
 
     if (!lm || lm.length < 468) return;
 
-    // 4. Exact Flutter FaceMeshPainter.fromInference:
-    // (a) All 468 cyan dots across whole face
-    sCtx.fillStyle = "rgba(101, 217, 232, 0.55)";
+    // 4. Exact Flutter FaceMeshPainter.fromInference(..., drawDots: true):
+    // (a) 468 subtle cyan dots across entire face
+    sCtx.fillStyle = "rgba(101, 217, 232, 0.48)";
     for (let i = 0; i < Math.min(lm.length, 468); i++) {
       const p = pt(i);
       if (!p) continue;
@@ -554,28 +628,11 @@
       sCtx.fill();
     }
 
-    // (b) Exact Eye & Eyebrow SPIDER WEB ("nhện") using FACEMESH_TESSELATION filtered by REFINED_EYE_SET!
+    // (b) Exact Eye & Eyebrow SPIDER WEB ("nhện") matching refinedEyeColor #35D6B0
     const tess = window.FACEMESH_TESSELATION;
     if (tess && tess.length) {
-      // Faint full-face spider tessellation for depth
-      sCtx.strokeStyle = "rgba(101, 217, 232, 0.16)";
-      sCtx.lineWidth = 0.6 * dpr;
-      sCtx.beginPath();
-      for (let i = 0; i < tess.length; i++) {
-        const a = tess[i][0];
-        const b = tess[i][1];
-        const pa = pt(a);
-        const pb = pt(b);
-        if (pa && pb) {
-          sCtx.moveTo(pa[0], pa[1]);
-          sCtx.lineTo(pb[0], pb[1]);
-        }
-      }
-      sCtx.stroke();
-
-      // Bright Emerald-Cyan Eye-Region Spider Web (exact _paintRefinedEyeEdges)
       sCtx.strokeStyle = "#35d6b0";
-      sCtx.lineWidth = 0.95 * dpr;
+      sCtx.lineWidth = 0.85 * dpr;
       sCtx.beginPath();
       for (let i = 0; i < tess.length; i++) {
         const a = tess[i][0];
@@ -591,51 +648,68 @@
       sCtx.stroke();
     }
 
-    // 5. DetailedExpressionMeshPainter contours & red iris crosshairs
-    strokePath(FACE_OVAL, "rgba(255, 255, 255, 0.65)", 1.4);
-    strokePath(LEFT_BROW, "#65d9e8", 1.8);
-    strokePath(RIGHT_BROW, "#65d9e8", 1.8);
-    const eyeCol = headAligned ? "#35d6b0" : "#ff4d6d";
+    const st = lastState || {};
+    const drawTag = (pos, text, col) => {
+      if (!pos || !text) return;
+      sCtx.font = `900 ${Math.round(9.5 * dpr)}px sans-serif`;
+      const tw = sCtx.measureText(text).width + 10 * dpr;
+      const th = 15 * dpr;
+      sCtx.fillStyle = "rgba(0, 0, 0, 0.68)";
+      sCtx.fillRect(pos[0] - tw / 2, pos[1], tw, th);
+      sCtx.fillStyle = col;
+      sCtx.textAlign = "center";
+      sCtx.fillText(text, pos[0], pos[1] + 11.5 * dpr);
+    };
+
+    // 5. Exact DetailedExpressionMeshPainter contours & AU tags
+    strokePath(FACE_OVAL, "rgba(255, 255, 255, 0.58)", 1.4);
+
+    const browCol = st.isBrowFurrowed ? "#ff4d6d" : st.isBrowRaised ? "#ffb703" : "#65d9e8";
+    strokePath(LEFT_BROW, browCol, (st.isBrowFurrowed || st.isBrowRaised) ? 2.3 : 1.7);
+    strokePath(RIGHT_BROW, browCol, (st.isBrowFurrowed || st.isBrowRaised) ? 2.3 : 1.7);
+    if (st.isBrowFurrowed || st.isBrowRaised) {
+      const browTop = pt(9);
+      if (browTop) drawTag([browTop[0], browTop[1] - 20 * dpr], st.isBrowFurrowed ? "AU4: CĂNG MÀY" : "AU1+2: NHƯỚN MÀY", browCol);
+    }
+
+    const eyeCol = (st.isBlinking || st.isGazeAway) ? "#ff4d6d" : "#35d6b0";
     strokePath(LEFT_EYE, eyeCol, 1.9);
     strokePath(RIGHT_EYE, eyeCol, 1.9);
 
     [468, 473].forEach((idx) => {
       const c = pt(idx);
       if (!c) return;
-      sCtx.strokeStyle = "#ff4d6d";
-      sCtx.lineWidth = 1.4 * dpr;
+      sCtx.strokeStyle = eyeCol;
+      sCtx.lineWidth = 1.3 * dpr;
       sCtx.beginPath(); sCtx.arc(c[0], c[1], 5.5 * dpr, 0, Math.PI * 2); sCtx.stroke();
       sCtx.beginPath();
       sCtx.moveTo(c[0] - 8 * dpr, c[1]); sCtx.lineTo(c[0] + 8 * dpr, c[1]);
       sCtx.moveTo(c[0], c[1] - 8 * dpr); sCtx.lineTo(c[0], c[1] + 8 * dpr);
       sCtx.stroke();
       sCtx.fillStyle = "#ffffff";
-      sCtx.beginPath(); sCtx.arc(c[0], c[1], 2.1 * dpr, 0, Math.PI * 2); sCtx.fill();
+      sCtx.beginPath(); sCtx.arc(c[0], c[1], 2.0 * dpr, 0, Math.PI * 2); sCtx.fill();
     });
 
-    strokePath(NOSE_BRIDGE, "rgba(255,255,255,0.75)", 1.4);
+    strokePath(NOSE_BRIDGE, "rgba(255,255,255,0.72)", 1.4);
     const noseTip = pt(1);
     if (noseTip) {
       sCtx.fillStyle = "#65d9e8";
       sCtx.beginPath(); sCtx.arc(noseTip[0], noseTip[1], 3.0 * dpr, 0, Math.PI * 2); sCtx.fill();
     }
 
-    const lipCol = truthScore < 70 ? "#ff4d6d" : "#8be9fd";
-    strokePath(LIPS_OUTER, lipCol, 1.8);
-    strokePath(LIPS_INNER, "rgba(139, 233, 253, 0.65)", 1.1);
+    const lipCol = (st.isForcedSmile || st.isLipPressed || st.isAsymmetric)
+      ? "#ff4d6d"
+      : st.isSmiling
+      ? "#35d6b0"
+      : st.isMouthOpen
+      ? "#ffb703"
+      : "#8be9fd";
+    strokePath(LIPS_OUTER, lipCol, (st.isForcedSmile || st.isSmiling || st.isMouthOpen || st.isLipPressed) ? 2.2 : 1.5);
+    strokePath(LIPS_INNER, lipCol, 1.1);
 
-    if (auTag && headAligned) {
+    if (st.mouthTag && headAligned) {
       const chin = pt(17);
-      if (chin) {
-        sCtx.font = `900 ${Math.round(10 * dpr)}px sans-serif`;
-        const tw = sCtx.measureText(auTag).width + 12 * dpr;
-        const th = 16 * dpr;
-        sCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
-        sCtx.fillRect(chin[0] - tw / 2, chin[1] + 6 * dpr, tw, th);
-        sCtx.fillStyle = lipCol;
-        sCtx.textAlign = "center";
-        sCtx.fillText(auTag, chin[0], chin[1] + 18 * dpr);
-      }
+      if (chin) drawTag([chin[0], chin[1] + 8 * dpr], st.mouthTag, lipCol);
     }
   }
 
@@ -643,7 +717,7 @@
     lastLandmarks = lm;
     if (!lm) {
       headAligned = false;
-      lastAuTag = null;
+      lastState = null;
       $("camWarn").textContent = "ĐƯA KHUÔN MẶT VÀO KHUNG BẦU DỤC";
       $("camWarn").classList.add("show");
       return;
@@ -658,24 +732,18 @@
     const rePx = mapLandmark(lm[263], w, h, tr, mirror);
     const nosePx = mapLandmark(lm[1], w, h, tr, mirror);
 
-    const dxPx = rePx[0] - lePx[0];
-    const dyPx = rePx[1] - lePx[1];
-    const roll = (Math.atan2(dyPx, Math.abs(dxPx) < 1 ? 1 : dxPx) * 180) / Math.PI;
-    // Normalize roll properly regardless of mirror direction
     const rawDx = lm[263].x - lm[33].x;
     const rawDy = lm[263].y - lm[33].y;
     const trueRoll = (Math.atan2(rawDy, rawDx) * 180) / Math.PI;
 
-    const eyeSpanVis = Math.hypot(dxPx, dyPx) / w;
-    const noseVisX = nosePx[0] / w;
-    const noseVisY = nosePx[1] / h;
-    const centered = Math.abs(noseVisX - 0.50) < 0.16 && Math.abs(noseVisY - 0.47) < 0.16;
+    const eyeSpanVis = Math.hypot(rePx[0] - lePx[0], rePx[1] - lePx[1]) / w;
+    const centered = Math.abs(nosePx[0] / w - 0.50) < 0.16 && Math.abs(nosePx[1] / h - 0.47) < 0.16;
     const sized = eyeSpanVis > 0.12 && eyeSpanVis < 0.52;
     const straight = Math.abs(trueRoll) <= 10;
 
     headAligned = videoMode ? true : (centered && sized && straight);
     if (!headAligned) {
-      lastAuTag = null;
+      lastState = null;
       $("camWarn").textContent = !straight
         ? "ĐẦU BỊ LỆCH! Giữ thẳng đầu trong khung hình"
         : "ĐƯA KHUÔN MẶT VÀO CHÍNH GIỮA KHUNG BẦU DỤC";
@@ -685,46 +753,133 @@
     }
 
     $("camWarn").classList.remove("show");
-    const eyeSpanRaw = Math.hypot(rawDx, rawDy) || 0.001;
-    const rad = (-trueRoll * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const nose = lm[1];
-    const lmC = lm[61];
-    const rmC = lm[291];
-    const ul = lm[13];
-    const ll = lm[14];
-    const rotY = (p) => (p.x - nose.x) * sin + (p.y - nose.y) * cos;
 
-    const mouthH = Math.abs(ll.y - ul.y) / eyeSpanRaw;
-    const mouthW = Math.hypot(rmC.x - lmC.x, rmC.y - lmC.y) / eyeSpanRaw;
-    const asym = Math.abs(rotY(lmC) - rotY(rmC)) / eyeSpanRaw;
+    // ---- Exact port of FacialExpressionService.analyze() ----
+    const eyeDist = Math.hypot(rawDx, rawDy) || 0.0001;
+    const eyeMidX = (lm[33].x + lm[263].x) / 2;
+    const eyeMidY = (lm[33].y + lm[263].y) / 2;
+    const rollRad = Math.atan2(rawDy, rawDx);
+    const cosR = Math.cos(-rollRad);
+    const sinR = Math.sin(-rollRad);
+    const upright = (idx) => {
+      const dx = lm[idx].x - eyeMidX;
+      const dy = lm[idx].y - eyeMidY;
+      return { x: eyeMidX + dx * cosR - dy * sinR, y: eyeMidY + dx * sinR + dy * cosR };
+    };
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-    let t = 91;
-    let label = "BÌNH TĨNH · TRUNG THỰC";
-    let auTag = null;
-    if (asym > 0.045 && mouthW > 0.68) {
-      label = "NHẾCH MÉP / BẤT ĐỐI XỨNG (AU14)";
-      auTag = "AU14: NHẾCH MÉP";
-      t = 36;
-    } else if (mouthW > 0.88 && mouthH < 0.09) {
-      label = "CƯỜI GƯỢNG CĂNG THẲNG (AU20)";
-      auTag = "AU20: CƯỜI GƯỢNG";
-      t = 44;
-    } else if (mouthH < 0.025 && mouthW < 0.64) {
-      label = "MÍM CHẶT MÔI (AU24)";
-      auTag = "AU24: MÍM MÔI";
-      t = 52;
-    }
+    const leftEyeV = dist(upright(159), upright(145));
+    const leftEyeH = dist(upright(33), upright(133));
+    const rightEyeV = dist(upright(386), upright(374));
+    const rightEyeH = dist(upright(362), upright(263));
+    const avgEar = ((leftEyeH > 0 ? leftEyeV / leftEyeH : 0.28) + (rightEyeH > 0 ? rightEyeV / rightEyeH : 0.28)) / 2;
+    const isBlinking = avgEar < 0.18;
+    const blinkedNow = isBlinking && !prevEyeClosed;
+    prevEyeClosed = isBlinking;
 
-    truthScore = Math.round(truthScore * 0.7 + t * 0.3);
-    lastExpr = label;
-    lastAuTag = auTag;
-    ecgHistory.push(truthScore);
-    if (ecgHistory.length > 50) ecgHistory.shift();
+    const mouthLeft = upright(61);
+    const mouthRight = upright(291);
+    const mouthTop = upright(13);
+    const mouthBottom = upright(14);
+    const lipOuterTop = upright(0);
+    const lipOuterBottom = upright(17);
 
-    $("camVerdict").textContent = `${label} • TRUNG THỰC ${truthScore}%`;
-    $("camVerdict").style.color = truthScore >= 70 ? "#35d6b0" : "#ffb4ab";
+    const mouthWidth = dist(mouthLeft, mouthRight);
+    const mouthInnerHeight = dist(mouthTop, mouthBottom);
+    const lipThickness = dist(lipOuterTop, lipOuterBottom) / eyeDist;
+    const mar = mouthWidth > 0 ? mouthInnerHeight / mouthWidth : 0;
+    const isMouthOpen = mar > 0.36;
+
+    const smileWidthRatio = mouthWidth / eyeDist;
+    const mouthCenterY = (mouthTop.y + mouthBottom.y) / 2;
+    const cornerAvgY = (mouthLeft.y + mouthRight.y) / 2;
+    const upwardTilt = (mouthCenterY - cornerAvgY) / eyeDist;
+    const cornerDiffY = Math.abs(mouthLeft.y - mouthRight.y) / eyeDist;
+
+    const isAsymmetric = cornerDiffY > 0.048 && smileWidthRatio > 0.45;
+    const isLipPressed = lipThickness < 0.092 && !isMouthOpen && smileWidthRatio < 0.54;
+
+    const browInnerDist = dist(upright(55), upright(285)) / eyeDist;
+    const isBrowFurrowed = browInnerDist < 0.295;
+
+    const leftBrowDist = (upright(159).y - upright(105).y) / eyeDist;
+    const rightBrowDist = (upright(386).y - upright(334).y) / eyeDist;
+    const avgBrowHeight = (leftBrowDist + rightBrowDist) / 2;
+    const isBrowRaised = avgBrowHeight > 0.31;
+
+    const isWideMouth = smileWidthRatio > 0.53;
+    const isTeethClenchedOrWideEyes =
+      (smileWidthRatio > 0.57 && avgEar > 0.245) ||
+      (isWideMouth && mar > 0.14 && avgEar > 0.255) ||
+      (isWideMouth && upwardTilt < 0.012);
+    const isForcedSmile = isWideMouth && (isTeethClenchedOrWideEyes || isBrowFurrowed || isBrowRaised);
+    const isSmiling = isWideMouth && !isForcedSmile && upwardTilt >= 0.012;
+
+    let primary = "TRUNG TÍNH / BÌNH TĨNH";
+    if (isForcedSmile) primary = "CƯỜI GƯỢNG / NHE RĂNG CĂNG THẲNG";
+    else if (isBrowFurrowed && isLipPressed) primary = "CĂNG THẲNG / MÍM MÔI CHE GIẤU";
+    else if (isBrowFurrowed) primary = "NHÍU MÀY / CĂNG THẲNG (AU4)";
+    else if (isAsymmetric) primary = "NHẾCH MÉP / BẤT ĐỐI XỨNG (AU14)";
+    else if (isLipPressed) primary = "MÍM CHẶT MÔI / KÌM NÉN (AU24)";
+    else if (isBrowRaised && isMouthOpen) primary = "GIẬT MÌNH / NGẠC NHIÊN CAO";
+    else if (isBrowRaised) primary = "NHƯỚN MÀY / CẢNH GIÁC (AU1+2)";
+    else if (isSmiling) primary = "MỈM CƯỜI TỰ NHIÊN (DUCHENNE)";
+    else if (isMouthOpen) primary = "MỞ MIỆNG / ĐANG TRẢ LỜI";
+
+    let mouthTag = null;
+    if (isForcedSmile) mouthTag = "AU20: CƯỜI GƯỢNG";
+    else if (isAsymmetric) mouthTag = "AU14: NHẾCH MÉP";
+    else if (isLipPressed) mouthTag = "AU24: MÍM MÔI";
+    else if (isSmiling) mouthTag = "AU12: CƯỜI TỰ NHIÊN";
+    else if (isMouthOpen) mouthTag = "AU25: MỞ MIỆNG";
+
+    // ---- Gaze Tracking & Micro-jitter (GazeTrackingService + _truthScore) ----
+    const irisL = lm[468] || lm[159];
+    const irisR = lm[473] || lm[386];
+    const hLeft = Math.max(0, Math.min(1, (irisL.x - Math.min(lm[33].x, lm[133].x)) / (Math.abs(lm[133].x - lm[33].x) || 0.01)));
+    const hRight = Math.max(0, Math.min(1, (irisR.x - Math.min(lm[362].x, lm[263].x)) / (Math.abs(lm[263].x - lm[362].x) || 0.01)));
+    const gazeH = (hLeft + hRight) / 2;
+    const vLeft = Math.max(0, Math.min(1, (irisL.y - Math.min(lm[159].y, lm[145].y)) / (Math.abs(lm[145].y - lm[159].y) || 0.01)));
+    const vRight = Math.max(0, Math.min(1, (irisR.y - Math.min(lm[386].y, lm[374].y)) / (Math.abs(lm[374].y - lm[386].y) || 0.01)));
+    const gazeV = (vLeft + vRight) / 2;
+
+    const leftSide = Math.abs(lm[1].x - lm[234].x);
+    const rightSide = Math.abs(lm[454].x - lm[1].x);
+    const yaw = (rightSide - leftSide) / ((leftSide + rightSide) || 0.01);
+
+    const dGaze = (prevGazeH === null ? 0 : Math.abs(gazeH - prevGazeH)) + (prevGazeV === null ? 0 : Math.abs(gazeV - prevGazeV));
+    const dYaw = prevYaw === null ? 0 : Math.abs(yaw - prevYaw);
+    const dMar = prevMar === null ? 0 : Math.abs(mar - prevMar);
+    const dBrow = prevBrow === null ? 0 : Math.abs(avgBrowHeight - prevBrow);
+    prevGazeH = gazeH; prevGazeV = gazeV; prevYaw = yaw; prevMar = mar; prevBrow = avgBrowHeight;
+
+    const isGazeAway = gazeH < 0.38 || gazeH > 0.62 || gazeV < 0.25 || gazeV > 0.72 || dGaze > 0.04;
+    const isHeadTurned = Math.abs(yaw) > 0.14 || Math.abs(trueRoll) > 7.5 || dYaw > 0.025;
+    const isTense = isBrowFurrowed || isBrowRaised || isForcedSmile || isLipPressed || isAsymmetric || isMouthOpen || mar > 0.14 || dMar > 0.045 || dBrow > 0.016;
+
+    let instantStress = 0.10;
+    if (blinkedNow) instantStress += 0.40;
+    if (isGazeAway) instantStress += 0.48;
+    if (isHeadTurned) instantStress += 0.42;
+    if (isTense) instantStress += 0.40;
+    instantStress = Math.max(0.10, Math.min(0.98, instantStress));
+
+    const alpha = instantStress > stressLevel ? 0.42 : 0.10;
+    stressLevel = Math.max(0.10, Math.min(0.98, stressLevel * (1 - alpha) + instantStress * alpha));
+    const targetTruth = Math.max(16, Math.min(94, 95 - stressLevel * 82));
+    truthScore = Math.max(16, Math.min(94, truthScore * 0.68 + targetTruth * 0.32));
+
+    lastExpr = primary;
+    lastState = {
+      isMouthOpen, isSmiling, isForcedSmile, isLipPressed, isAsymmetric,
+      isBrowFurrowed, isBrowRaised, isBlinking, isGazeAway, mouthTag,
+    };
+
+    const col = hudAccentColor();
+    const verdictEl = $("camVerdict");
+    verdictEl.textContent = `${primary}  •  TRUNG THỰC ${Math.round(truthScore)}%`;
+    verdictEl.style.color = col;
+    verdictEl.style.borderColor = `${col}88`;
     $("scanSubtitle").textContent = `ĐÃ KHÓA KHUÔN MẶT · 478 ĐIỂM (Góc đầu ${trueRoll.toFixed(1)}°)`;
   }
 
@@ -739,8 +894,7 @@
 
   function scanLoop() {
     if (!camActive && !videoMode) return;
-    drawOverlay(lastLandmarks, lastAuTag);
-    drawEcg();
+    drawOverlay(lastLandmarks, null);
     if (scanVideo.readyState >= 2 && faceMesh && !scanBusy) {
       scanBusy = true;
       faceMesh.send({ image: scanVideo }).catch(() => {}).finally(() => { scanBusy = false; });
@@ -776,7 +930,7 @@
     camActive = false;
     videoMode = false;
     lastLandmarks = null;
-    lastAuTag = null;
+    lastState = null;
     scanBusy = false;
     scanVideo.srcObject = null;
     scanVideo.removeAttribute("src");
