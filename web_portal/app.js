@@ -407,31 +407,140 @@
     $("ecgBadge").style.color = truthScore >= 70 ? "#35d6b0" : "#ff5d6c";
   }
 
-  function drawOverlay(lm) {
+  const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109, 10];
+  const LEFT_BROW = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46];
+  const RIGHT_BROW = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
+  const LEFT_EYE = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246, 33];
+  const RIGHT_EYE = [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398, 362];
+  const LIPS_OUTER = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 61];
+  const LIPS_INNER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191, 78];
+  const NOSE_BRIDGE = [168, 6, 197, 195, 5, 4, 1, 19, 94, 2];
+
+  function drawOverlay(lm, auTag) {
     const w = scanCanvas.width;
     const h = scanCanvas.height;
+    const mirror = !videoMode;
+    const pt = (idx) => {
+      const p = lm[idx];
+      return p ? [(mirror ? 1 - p.x : p.x) * w, p.y * h] : null;
+    };
+    const strokePath = (indices, color, lw) => {
+      sCtx.strokeStyle = color;
+      sCtx.lineWidth = lw;
+      sCtx.lineCap = "round";
+      sCtx.lineJoin = "round";
+      sCtx.beginPath();
+      let started = false;
+      indices.forEach((idx) => {
+        const xy = pt(idx);
+        if (!xy) return;
+        if (!started) { sCtx.moveTo(xy[0], xy[1]); started = true; }
+        else sCtx.lineTo(xy[0], xy[1]);
+      });
+      sCtx.stroke();
+    };
+
     sCtx.clearRect(0, 0, w, h);
 
-    // Oval alignment frame
+    // Corner Sci-Fi HUD Brackets (matching Flutter SciFiScannerOverlay)
+    const bLen = Math.min(w, h) * 0.07;
+    const pad = 16;
+    const guideColor = headAligned ? "#35d6b0" : "#ff5d6c";
+    sCtx.strokeStyle = guideColor;
+    sCtx.lineWidth = 2.4;
+    [[pad, pad, 1, 1], [w - pad, pad, -1, 1], [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]].forEach(([bx, by, sx, sy]) => {
+      sCtx.beginPath();
+      sCtx.moveTo(bx, by + sy * bLen);
+      sCtx.lineTo(bx, by);
+      sCtx.lineTo(bx + sx * bLen, by);
+      sCtx.stroke();
+    });
+
+    // Oval alignment guide + cardinal ticks (matching FaceAlignmentGuidePainter)
+    const rx = w * 0.30;
+    const ry = h * 0.31;
     sCtx.save();
-    sCtx.strokeStyle = headAligned ? "#35d6b0" : "#ff5d6c";
+    sCtx.strokeStyle = guideColor;
     sCtx.lineWidth = 3;
     sCtx.beginPath();
-    sCtx.ellipse(w / 2, h / 2, w * 0.3, h * 0.33, 0, 0, Math.PI * 2);
+    sCtx.ellipse(w / 2, h / 2, rx, ry, 0, 0, Math.PI * 2);
     sCtx.stroke();
+    // 4 cardinal ticks on the oval
+    [[w / 2, h / 2 - ry - 6, w / 2, h / 2 - ry + 6],
+     [w / 2, h / 2 + ry - 6, w / 2, h / 2 + ry + 6],
+     [w / 2 - rx - 6, h / 2, w / 2 - rx + 6, h / 2],
+     [w / 2 + rx - 6, h / 2, w / 2 + rx + 6, h / 2]].forEach(([x1, y1, x2, y2]) => {
+      sCtx.beginPath(); sCtx.moveTo(x1, y1); sCtx.lineTo(x2, y2); sCtx.stroke();
+    });
     sCtx.restore();
 
     if (!lm) return;
 
-    // Draw subtle eye + brow + mouth landmarks
-    sCtx.fillStyle = headAligned ? "#35d6b0" : "#ffc857";
-    [33, 133, 263, 362, 61, 291, 13, 14, 1, 70, 300].forEach((idx) => {
-      const p = lm[idx];
-      if (!p) return;
+    // Subtle 478-point wireframe tessellation around eyes, brows & cheeks (matching Flutter FaceMesh mask)
+    if (window.FACEMESH_TESSELATION) {
+      sCtx.strokeStyle = "rgba(53, 214, 176, 0.22)";
+      sCtx.lineWidth = 0.7;
       sCtx.beginPath();
-      sCtx.arc(p.x * w, p.y * h, 2.5, 0, Math.PI * 2);
-      sCtx.fill();
+      for (let i = 0; i < window.FACEMESH_TESSELATION.length; i++) {
+        const [a, b] = window.FACEMESH_TESSELATION[i];
+        const pa = pt(a);
+        const pb = pt(b);
+        if (pa && pb) {
+          sCtx.moveTo(pa[0], pa[1]);
+          sCtx.lineTo(pb[0], pb[1]);
+        }
+      }
+      sCtx.stroke();
+    }
+
+    // 1. Face Oval contour
+    strokePath(FACE_OVAL, "rgba(255, 255, 255, 0.65)", 1.5);
+    // 2. Eyebrows
+    strokePath(LEFT_BROW, "#65d9e8", 2.0);
+    strokePath(RIGHT_BROW, "#65d9e8", 2.0);
+    // 3. Eyes + Iris Crosshairs
+    const eyeCol = headAligned ? "#35d6b0" : "#ff4d6d";
+    strokePath(LEFT_EYE, eyeCol, 2.0);
+    strokePath(RIGHT_EYE, eyeCol, 2.0);
+    [468, 473].forEach((idx) => {
+      const c = pt(idx);
+      if (!c) return;
+      sCtx.strokeStyle = "#ff4d6d";
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath(); sCtx.arc(c[0], c[1], 6, 0, Math.PI * 2); sCtx.stroke();
+      sCtx.beginPath();
+      sCtx.moveTo(c[0] - 9, c[1]); sCtx.lineTo(c[0] + 9, c[1]);
+      sCtx.moveTo(c[0], c[1] - 9); sCtx.lineTo(c[0], c[1] + 9);
+      sCtx.stroke();
+      sCtx.fillStyle = "#ffffff";
+      sCtx.beginPath(); sCtx.arc(c[0], c[1], 2.2, 0, Math.PI * 2); sCtx.fill();
     });
+
+    // 4. Nose symmetry vertical axis + cyan tip
+    strokePath(NOSE_BRIDGE, "rgba(255,255,255,0.75)", 1.5);
+    const noseTip = pt(1);
+    if (noseTip) {
+      sCtx.fillStyle = "#65d9e8";
+      sCtx.beginPath(); sCtx.arc(noseTip[0], noseTip[1], 3.2, 0, Math.PI * 2); sCtx.fill();
+    }
+
+    // 5. Lips + AU Tag
+    const lipCol = truthScore < 70 ? "#ff4d6d" : "#8be9fd";
+    strokePath(LIPS_OUTER, lipCol, 2.0);
+    strokePath(LIPS_INNER, "rgba(139, 233, 253, 0.65)", 1.1);
+
+    if (auTag && headAligned) {
+      const chin = pt(17);
+      if (chin) {
+        sCtx.font = "900 11px sans-serif";
+        const tw = sCtx.measureText(auTag).width + 12;
+        sCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        sCtx.fillRect(chin[0] - tw / 2, chin[1] + 6, tw, 18);
+        sCtx.fillStyle = lipCol;
+        sCtx.textAlign = "center";
+        sCtx.fillText(auTag, chin[0], chin[1] + 19);
+      }
+    }
   }
 
   function processLandmarks(lm) {
@@ -480,14 +589,18 @@
 
     let t = 91;
     let label = "BÌNH TĨNH · TRUNG THỰC";
+    let auTag = null;
     if (asym > 0.045 && mouthW > 0.68) {
       label = "NHẾCH MÉP / BẤT ĐỐI XỨNG (AU14)";
+      auTag = "AU14: NHẾCH MÉP";
       t = 36;
     } else if (mouthW > 0.88 && mouthH < 0.09) {
       label = "CƯỜI GƯỢNG CĂNG THẲNG (AU20)";
+      auTag = "AU20: CƯỜI GƯỢNG";
       t = 44;
     } else if (mouthH < 0.025 && mouthW < 0.64) {
       label = "MÍM CHẶT MÔI (AU24)";
+      auTag = "AU24: MÍM MÔI";
       t = 52;
     }
 
@@ -499,7 +612,7 @@
     $("camVerdict").textContent = `${label} • TRUNG THỰC ${truthScore}%`;
     $("camVerdict").style.color = truthScore >= 70 ? "#35d6b0" : "#ffb4ab";
     $("scanSubtitle").textContent = `ĐÃ KHÓA KHUÔN MẶT · 478 ĐIỂM (Góc đầu ${roll.toFixed(1)}°)`;
-    drawOverlay(lm);
+    drawOverlay(lm, auTag);
     drawEcg();
   }
 
@@ -529,7 +642,6 @@
       camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
       scanVideo.srcObject = camStream;
       scanVideo.classList.add("mirror");
-      scanCanvas.classList.add("mirror");
       camActive = true;
       videoMode = false;
       $("btnToggleCam").textContent = "⏹ DỪNG QUÉT";
@@ -569,7 +681,6 @@
     stopScanner();
     videoMode = true;
     scanVideo.classList.remove("mirror");
-    scanCanvas.classList.remove("mirror");
     scanVideo.src = URL.createObjectURL(f);
     scanVideo.loop = true;
     scanVideo.play();
