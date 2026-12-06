@@ -1,0 +1,553 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
+import 'package:mediapipe_face_mesh/face_mesh_painter.dart';
+
+Future<FaceMeshInferencePipeline> createScannerPipeline(
+  FaceMeshModel model,
+) async {
+  final detector = await FaceDetectorProcessor.create(
+    model: FaceDetectionModel.shortRange,
+  );
+
+  final mesh = await FaceMeshProcessor.create(
+    model: model,
+    delegate: FaceMeshDelegate.xnnpack,
+  );
+
+  return FaceMeshInferencePipeline(
+    detector: detector,
+    mesh: mesh,
+    landmarkSmoothing: const LandmarkSmoothingOptions(),
+  );
+}
+
+class FaceMeshScannerPanel extends StatefulWidget {
+  const FaceMeshScannerPanel({super.key});
+
+  @override
+  State<FaceMeshScannerPanel> createState() => _FaceMeshScannerPanelState();
+}
+
+class _FaceMeshScannerPanelState extends State<FaceMeshScannerPanel>
+    with WidgetsBindingObserver {
+  CameraController? _camera;
+  FaceMeshIsolatePipeline? _pipeline;
+
+  FaceMeshInferenceResult? _inference;
+
+  String _status = 'Đang khởi tạo AI...';
+  String? _error;
+
+  bool _initializing = true;
+  bool _startingCamera = false;
+  bool _cameraReady = false;
+  bool _processing = false;
+
+  int _landmarkCount = 0;
+  int _fps = 0;
+  DateTime? _lastFrameTime;
+
+  bool get _isFrontCamera =>
+      _camera?.description.lensDirection == CameraLensDirection.front;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeAI();
+  }
+
+  Future<void> _initializeAI() async {
+    try {
+      final pipeline = await FaceMeshIsolatePipeline.spawn(
+        createScannerPipeline,
+        FaceMeshModel.v2,
+      );
+
+      if (!mounted) {
+        await pipeline.close();
+        return;
+      }
+
+      _pipeline = pipeline;
+
+      setState(() {
+        _initializing = false;
+        _status = 'AI READY · FACEMESH V2';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _initializing = false;
+        _error = 'Không thể khởi tạo FaceMesh: $e';
+        _status = 'AI INITIALIZATION FAILED';
+      });
+    }
+  }
+
+  Future<void> _startCamera() async {
+    if (_startingCamera || _cameraReady || _pipeline == null) return;
+
+    setState(() {
+      _startingCamera = true;
+      _error = null;
+      _status = 'Đang mở camera...';
+    });
+
+    CameraController? controller;
+
+    try {
+      final cameras = await availableCameras();
+
+      if (cameras.isEmpty) {
+        throw Exception('Không tìm thấy camera');
+      }
+
+      final selected = cameras.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.front,
+        orElse: () => cameras.first,
+      );
+
+      controller = CameraController(
+        selected,
+        ResolutionPreset.medium,
+        enableAudio: false,
+        imageFormatGroup:
+            Platform.isIOS ? ImageFormatGroup.bgra8888 : ImageFormatGroup.nv21,
+      );
+
+      await controller.initialize();
+
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+
+      _camera = controller;
+
+      await controller.startImageStream(_onCameraFrame);
+
+      setState(() {
+        _cameraReady = true;
+        _status = 'CAMERA READY · ĐANG NHẬN DIỆN';
+      });
+    } catch (e) {
+      await controller?.dispose();
+      _camera = null;
+
+      if (mounted) {
+        setState(() {
+          _cameraReady = false;
+          _error = '$e';
+          _status = 'CAMERA ERROR';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _startingCamera = false);
+      }
+    }
+  }
+
+  int _rotationDegrees() {
+    final controller = _camera;
+    if (controller == null) return 0;
+
+    const orientations = <DeviceOrientation, int>{
+      DeviceOrientation.portraitUp: 0,
+      DeviceOrientation.landscapeLeft: 90,
+      DeviceOrientation.portraitDown: 180,
+      DeviceOrientation.landscapeRight: 270,
+    };
+
+    final deviceRotation =
+        orientations[controller.value.deviceOrientation] ?? 0;
+
+    if (Platform.isIOS) return deviceRotation;
+
+    if (_isFrontCamera) {
+      return (controller.description.sensorOrientation + deviceRotation) % 360;
+    }
+
+    return (controller.description.sensorOrientation - deviceRotation + 360) %
+        360;
+  }
+
+  void _onCameraFrame(CameraImage image) {
+    if (_processing) return;
+
+    final pipeline = _pipeline;
+    if (pipeline == null || pipeline.isBusy || !mounted) return;
+
+    FaceMeshFrame? frame;
+
+    try {
+      if (Platform.isAndroid) {
+        final nv21 = _toNv21(image);
+        if (nv21 != null) frame = nv21;
+      } else if (Platform.isIOS) {
+        frame = _toBgra(image);
+      }
+
+      if (frame == null) return;
+
+      _processing = true;
+      _runInference(
+        pipeline,
+        frame,
+        _rotationDegrees(),
+      );
+    } catch (e) {
+      _processing = false;
+      debugPrint('Camera frame error: $e');
+    }
+  }
+
+  Future<void> _runInference(
+    FaceMeshIsolatePipeline pipeline,
+    FaceMeshFrame frame,
+    int rotation,
+  ) async {
+    try {
+      final result = await pipeline.process(
+        frame,
+        rotationDegrees: rotation,
+      );
+
+      if (!mounted || !identical(pipeline, _pipeline)) return;
+
+      final count = result.meshResult?.landmarks.length ?? 0;
+
+      final now = DateTime.now();
+      final previous = _lastFrameTime;
+      if (previous != null) {
+        final elapsed = now.difference(previous).inMilliseconds;
+        if (elapsed > 0) {
+          _fps = (1000 / elapsed).round();
+        }
+      }
+      _lastFrameTime = now;
+
+      setState(() {
+        _inference = result;
+        _landmarkCount = count;
+        _status = count >= 478
+            ? 'FACE DETECTED · 478 LANDMARKS'
+            : count > 0
+                ? 'FACE DETECTED · $count POINTS'
+                : 'ĐANG TÌM KHUÔN MẶT...';
+      });
+    } catch (e) {
+      debugPrint('FaceMesh inference error: $e');
+      if (mounted) {
+        setState(() => _error = 'Inference error: $e');
+      }
+    } finally {
+      _processing = false;
+    }
+  }
+
+  FaceMeshNv21Image? _toNv21(CameraImage image) {
+    final planes = image.planes;
+
+    if (planes.isEmpty || image.width.isOdd || image.height.isOdd) {
+      return null;
+    }
+
+    if (planes.length == 1) {
+      final plane = planes.first;
+
+      return FaceMeshNv21Image.tryFromSinglePlane(
+        bytes: plane.bytes,
+        width: image.width,
+        height: image.height,
+        bytesPerRow: plane.bytesPerRow,
+      );
+    }
+
+    if (planes.length == 2) {
+      return FaceMeshNv21Image.tryFromYAndInterleavedVuPlanes(
+        width: image.width,
+        height: image.height,
+        yPlane: _imagePlane(planes[0]),
+        vuPlane: _imagePlane(planes[1]),
+      );
+    }
+
+    if (planes.length >= 3) {
+      return FaceMeshNv21Image.tryFromYuv420Planes(
+        width: image.width,
+        height: image.height,
+        yPlane: _imagePlane(planes[0]),
+        uPlane: _imagePlane(planes[1]),
+        vPlane: _imagePlane(planes[2]),
+      );
+    }
+
+    return null;
+  }
+
+  FaceMeshImagePlane _imagePlane(Plane plane) {
+    return FaceMeshImagePlane(
+      bytes: plane.bytes,
+      bytesPerRow: plane.bytesPerRow,
+      bytesPerPixel: plane.bytesPerPixel,
+    );
+  }
+
+  FaceMeshImage? _toBgra(CameraImage image) {
+    if (image.planes.isEmpty) return null;
+
+    final plane = image.planes.first;
+
+    return FaceMeshImage(
+      pixels: plane.bytes,
+      width: image.width,
+      height: image.height,
+      bytesPerRow: plane.bytesPerRow,
+      pixelFormat: FaceMeshPixelFormat.bgra,
+    );
+  }
+
+  Future<void> _stopCamera() async {
+    final controller = _camera;
+    _camera = null;
+
+    if (mounted) {
+      setState(() {
+        _cameraReady = false;
+        _inference = null;
+        _landmarkCount = 0;
+        _status = 'CAMERA STOPPED';
+      });
+    }
+
+    if (controller != null) {
+      try {
+        if (controller.value.isStreamingImages) {
+          await controller.stopImageStream();
+        }
+      } catch (_) {}
+
+      await controller.dispose();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _stopCamera();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+
+    final controller = _camera;
+    _camera = null;
+
+    if (controller != null) {
+      if (controller.value.isStreamingImages) {
+        controller.stopImageStream();
+      }
+      controller.dispose();
+    }
+
+    _pipeline?.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = _camera;
+
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        const Text(
+          'LIVE FACE MESH SCANNER',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _status,
+          style: const TextStyle(
+            color: Color(0xFF35D6B0),
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 14),
+        AspectRatio(
+          aspectRatio: 3 / 4,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              color: Colors.black,
+              child: camera != null && camera.value.isInitialized
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CameraPreview(camera),
+                        if (_inference?.meshResult != null)
+                          CustomPaint(
+                            painter: FaceMeshPainter.fromInference(
+                              _inference!,
+                              irisDotRadius: 2,
+                              scaleWithFace: true,
+                              mirrorHorizontal: _isFrontCamera,
+                            ),
+                          ),
+                        Positioned(
+                          top: 12,
+                          left: 12,
+                          child: _infoChip(
+                            'FPS: $_fps',
+                          ),
+                        ),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: _infoChip(
+                            'POINTS: $_landmarkCount',
+                          ),
+                        ),
+                      ],
+                    )
+                  : const Center(
+                      child: Icon(
+                        Icons.face_retouching_natural,
+                        size: 90,
+                        color: Color(0xFF394653),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_initializing)
+          const Center(child: CircularProgressIndicator())
+        else if (!_cameraReady)
+          FilledButton.icon(
+            onPressed: _startingCamera ? null : _startCamera,
+            icon: const Icon(Icons.camera_alt),
+            label: Text(
+              _startingCamera ? 'ĐANG MỞ CAMERA...' : 'START FACE SCANNER',
+            ),
+          )
+        else
+          FilledButton.icon(
+            onPressed: _stopCamera,
+            icon: const Icon(Icons.stop),
+            label: const Text('STOP SCANNER'),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _error!,
+            style: const TextStyle(color: Colors.redAccent),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _metric(
+          'FACE LANDMARKS',
+          '$_landmarkCount',
+          'Số điểm khuôn mặt thực tế từ mô hình',
+        ),
+        _metric(
+          'INFERENCE ENGINE',
+          'MediaPipe FaceMesh-V2',
+          'Xử lý trên thiết bị bằng worker isolate',
+        ),
+        _metric(
+          'TRACKING STATUS',
+          _landmarkCount >= 468 ? 'TRACKING' : 'WAITING',
+          'Theo dõi landmarks qua các frame camera',
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Lưu ý: landmarks và chuyển động khuôn mặt chỉ là tín hiệu quan sát được. Chúng không chứng minh một người đang nói dối, có ý định gì hoặc đang cảm thấy điều gì.',
+          style: TextStyle(
+            color: Colors.white60,
+            height: 1.5,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _infoChip(String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black87,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        value,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _metric(String title, String value, String detail) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF17212B),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            detail,
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Behavioral AI · Nhóm 05 — Phân Tích Hành Vi & Phát Hiện Nói Dối</title>
+  <meta name="description" content="Ứng dụng AI phân tích hành vi, quét khuôn mặt 478 điểm FACS & thẩm vấn phát hiện nói dối - Nhóm 05 PM28.18." />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>BEHAVIORAL AI · NHÓM 05</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#cai-dat">Tải App</a>
+        <a href="#tai-khoan">Tài khoản</a>
+        <a href="#quet-mat">Quét mặt Web</a>
+        <a href="#tro-ly">Trợ lý AI</a>
+        <a href="#gop-y">Góp ý</a>
+      </nav>
+      <div class="pill" title="Trạng thái máy chủ Cloud AI">
+        <span id="apiDot" class="status-dot"></span>
+        <span id="apiStatus">Đang kiểm tra…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO + AUTH -->
+    <section class="hero">
+      <div>
+        <span class="badge-team">ĐỒ ÁN AI PHÂN TÍCH HÀNH VI · LỚP PM28.18 · NHÓM 05</span>
+        <h1>Giải Mã Hành Vi &amp; Phát Hiện Nói Dối Với AI 478 Điểm</h1>
+        <p>
+          Trải nghiệm ngay trên trình duyệt hoặc cài đặt ứng dụng Android chính thức từ kho ứng dụng.
+          Công nghệ FACS 478 điểm khuôn mặt, nhận diện vi biểu cảm &amp; trợ lý tâm lý Gemini AI.
+        </p>
+        <div class="cta-row">
+          <a href="#quet-mat" class="btn btn-primary">▶ Thử Quét Khuôn Mặt Ngay</a>
+          <a href="#cai-dat" class="btn btn-light">📲 Tải App Từ Kho Ứng Dụng</a>
+          <a href="#gop-y" class="btn btn-secondary">💬 Gửi Ý Kiến Góp Ý</a>
+        </div>
+        <div class="metrics-bar">
+          <div class="metric-chip">
+            <strong id="statUsers">-- / 100</strong>
+            <span>Khách hàng đã đăng ký</span>
+          </div>
+          <div class="metric-chip">
+            <strong id="statFeedbacks">-- / 10</strong>
+            <span>Ý kiến góp ý thu thập</span>
+          </div>
+          <div class="metric-chip">
+            <strong id="statRating">-- ⭐</strong>
+            <span>Đánh giá hài lòng</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTH CARD -->
+      <div id="tai-khoan" class="card">
+        <div id="loggedOutBox">
+          <div class="tabs">
+            <button id="tabReg" class="tab-btn active" type="button">Đăng ký tài khoản</button>
+            <button id="tabLogin" class="tab-btn" type="button">Đăng nhập</button>
+          </div>
+          <form id="authForm">
+            <div id="nameGroup" class="field">
+              <label for="authName">Họ và tên *</label>
+              <input id="authName" type="text" placeholder="Ví dụ: Nguyễn Văn An" />
+            </div>
+            <div class="field">
+              <label for="authContact">Email hoặc Số điện thoại *</label>
+              <input id="authContact" type="text" placeholder="0912345678 hoặc email@gmail.com" required />
+            </div>
+            <div class="field">
+              <label for="authPass">Mật khẩu *</label>
+              <input id="authPass" type="password" placeholder="Tối thiểu 4 ký tự" required />
+            </div>
+            <button id="authSubmitBtn" class="btn btn-primary" style="width:100%" type="submit">
+              Đăng ký &amp; Đồng bộ tài khoản
+            </button>
+            <div id="authMsg" class="msg"></div>
+          </form>
+        </div>
+
+        <div id="loggedInBox" style="display:none">
+          <span class="badge-team" style="margin-bottom:10px">ĐÃ ĐĂNG NHẬP CLOUD</span>
+          <h3 id="userDisplayName" style="font-size:20px;margin-bottom:4px"></h3>
+          <p id="userDisplayContact" style="color:var(--muted);font-size:13.5px;margin-bottom:16px"></p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+            Tài khoản của bạn đã được ghi nhận vào hệ thống khách hàng Nhóm 05. Bạn có thể sử dụng Quét mặt AI, Trợ lý Tâm lý hoặc gửi Góp ý ngay bên dưới.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a href="#quet-mat" class="btn btn-primary">Mở máy quét AI</a>
+            <button id="logoutBtn" class="btn btn-secondary" type="button">Đăng xuất</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- APP STORES -->
+    <section id="cai-dat" class="section">
+      <h2 class="section-title">Cài Đặt Ứng Dụng Android Tiện Lợi (Không Cần Gửi File APK Rời)</h2>
+      <p class="section-sub">
+        Chọn kho ứng dụng phù hợp với điện thoại của bạn để cài đặt nhanh chóng, an toàn và tự động cập nhật:
+      </p>
+      <div class="store-grid">
+        <div class="store-card">
+          <div>
+            <span class="store-tag">KHO THAY THẾ PHỔ BIẾN</span>
+            <h3>Aptoide App Store</h3>
+            <p>Cài đặt trực tiếp 1 chạm từ trang cửa hàng chính thức của Nhóm 05 trên Aptoide.</p>
+          </div>
+          <a id="linkAptoide" target="_blank" rel="noopener" class="btn btn-primary" href="#">Mở trên Aptoide</a>
+        </div>
+        <div class="store-card">
+          <div>
+            <span class="store-tag">MÁY SAMSUNG</span>
+            <h3>Samsung Galaxy Store</h3>
+            <p>Dành cho người dùng điện thoại Samsung Galaxy, kiểm duyệt bảo mật tự động.</p>
+          </div>
+          <a id="linkGalaxy" target="_blank" rel="noopener" class="btn btn-secondary" href="#">Đang cập nhật link</a>
+        </div>
+        <div class="store-card">
+          <div>
+            <span class="store-tag">CHÍNH THỨC ANDROID</span>
+            <h3>Google Play (CH Play)</h3>
+            <p>Kho ứng dụng mặc định trên Android (đang hoàn tất quy trình kiểm duyệt đối tác).</p>
+          </div>
+          <a id="linkPlay" target="_blank" rel="noopener" class="btn btn-secondary" href="#">Đang xét duyệt</a>
+        </div>
+        <div class="store-card">
+          <div>
+            <span class="store-tag">DỰ PHÒNG NHANH</span>
+            <h3>Huawei AppGallery / Link trực tiếp</h3>
+            <p>Tải nhanh gói cài đặt đã ký chữ ký số chính thức của Nhóm 05 nếu máy không dùng CH Play.</p>
+          </div>
+          <a id="linkBackup" target="_blank" rel="noopener" class="btn btn-secondary" href="#">Tải bản ký số</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEB SCANNER -->
+    <section id="quet-mat" class="section">
+      <h2 class="section-title">Quét Khuôn Mặt AI &amp; Thẩm Vấn 5 Câu Trực Tiếp Trên Web</h2>
+      <p class="section-sub">
+        Yêu cầu đặt đầu thẳng giữa khung hình bầu dục. Hệ thống tự động cảnh báo khi đầu bị nghiêng hoặc có dấu hiệu căng thẳng (nhếch mép, mím môi, cười gượng).
+      </p>
+      <div class="card scanner-wrap">
+        <div>
+          <div class="cam-stage">
+            <video id="camVideo" autoplay playsinline muted></video>
+            <canvas id="camCanvas"></canvas>
+            <div id="camBanner" class="cam-banner">Bấm "Bật Camera Quét Mặt" để bắt đầu</div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button id="startCamBtn" class="btn btn-primary" type="button">📷 Bật Camera Quét Mặt</button>
+            <button id="stopCamBtn" class="btn btn-secondary" type="button" disabled>⏹ Dừng</button>
+            <button id="startQuizBtn" class="btn btn-light" type="button" disabled>⚡ Thẩm vấn 5 câu</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-size:14px">ĐỘ TIN CẬY / TRUNG THỰC</strong>
+            <strong id="truthScoreText" style="font-size:20px;color:var(--cyan)">-- %</strong>
+          </div>
+          <div class="truth-meter">
+            <div id="truthFill" class="truth-fill"></div>
+          </div>
+          <div id="facsDetail" style="font-size:13px;color:var(--muted);margin-bottom:14px">
+            Trạng thái FACS: Chờ tín hiệu khuôn mặt 478 điểm…
+          </div>
+
+          <strong style="display:block;font-size:13px;margin-bottom:8px;color:var(--gold)">
+            5 CÂU HỎI THẨM VẤN (CÓ THỂ CHỈNH SỬA TRƯỚC KHI QUÉT):
+          </strong>
+          <div class="q-list">
+            <div class="q-item"><span>C1</span><input class="quiz-q" value="Bạn có đang che giấu điều gì quan trọng hôm nay không?" /></div>
+            <div class="q-item"><span>C2</span><input class="quiz-q" value="Bạn có chắc chắn 100% câu trả lời vừa rồi là sự thật?" /></div>
+            <div class="q-item"><span>C3</span><input class="quiz-q" value="Lần gần nhất bạn nói dối để tránh rắc rối là khi nào?" /></div>
+            <div class="q-item"><span>C4</span><input class="quiz-q" value="Nếu kiểm tra lịch sử tin nhắn lúc này, bạn có lo lắng không?" /></div>
+            <div class="q-item"><span>C5</span><input class="quiz-q" value="Bạn cam kết mọi lời khai vừa rồi đều trung thực chứ?" /></div>
+          </div>
+          <div id="quizStatus" class="msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI CHAT + FEEDBACK -->
+    <section class="section grid-2">
+      <div id="tro-ly" class="card">
+        <h2 class="section-title">Trợ Lý Tâm Lý AI (Gemini)</h2>
+        <p class="section-sub">Hỏi chuyên gia AI về vi biểu cảm, ngôn ngữ cơ thể hoặc kết quả vừa quét.</p>
+        <div id="chatBox" class="chat-box">
+          <div class="chat-bubble ai">Xin chào! Tôi là Trợ lý Phân tích Hành vi AI của Nhóm 05. Bạn muốn hỏi gì về dấu hiệu nói dối hay tâm lý giao tiếp?</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <input id="chatInput" type="text" placeholder="Ví dụ: Dấu hiệu người nói dối qua ánh mắt và môi?" style="flex:1;background:var(--panel2);border:1px solid var(--border);color:#fff;border-radius:10px;padding:11px 13px;outline:none" />
+          <button id="chatSendBtn" class="btn btn-primary" type="button">Gửi</button>
+        </div>
+      </div>
+
+      <div id="gop-y" class="card">
+        <h2 class="section-title">Ý Kiến Góp Ý Sản Phẩm</h2>
+        <p class="section-sub">Đánh giá trải nghiệm của bạn để Nhóm 05 hoàn thiện sản phẩm tốt hơn.</p>
+        <form id="feedbackForm">
+          <div class="stars" id="starRow">
+            <button type="button" class="star-btn active" data-val="1">★</button>
+            <button type="button" class="star-btn active" data-val="2">★</button>
+            <button type="button" class="star-btn active" data-val="3">★</button>
+            <button type="button" class="star-btn active" data-val="4">★</button>
+            <button type="button" class="star-btn active" data-val="5">★</button>
+          </div>
+          <div class="grid-2" style="gap:10px">
+            <div class="field">
+              <label for="fbName">Họ và tên *</label>
+              <input id="fbName" type="text" placeholder="Nguyễn Văn A" required />
+            </div>
+            <div class="field">
+              <label for="fbContact">Email / SĐT</label>
+              <input id="fbContact" type="text" placeholder="0912345678" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fbCat">Chủ đề góp ý</label>
+            <select id="fbCat">
+              <option>Tổng thể &amp; Trải nghiệm</option>
+              <option>Quét khuôn mặt 478 điểm</option>
+              <option>Tải App &amp; Cài đặt</option>
+              <option>Tốc độ &amp; Giao diện</option>
+              <option>Tính năng đề xuất thêm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fbComment">Nội dung góp ý *</label>
+            <textarea id="fbComment" rows="3" placeholder="Bạn thấy app hữu ích ở điểm nào? Cần sửa hoặc bổ sung gì?" required></textarea>
+          </div>
+          <button id="fbSubmitBtn" class="btn btn-primary" style="width:100%" type="submit">
+            Gửi Góp Ý Về Hệ Thống
+          </button>
+          <div id="fbMsg" class="msg"></div>
+        </form>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 Behavioral AI · Nhóm 05 (Trần Chiều Dương &amp; Nguyễn Đức Đạo) · Lớp PM28.18</div>
+      <div>
+        Backend API: <code id="apiUrlLabel"></code> ·
+        <a id="adminDashLink" href="#" target="_blank" style="color:var(--cyan);text-decoration:none">Báo cáo Admin &amp; Xuất CSV</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
