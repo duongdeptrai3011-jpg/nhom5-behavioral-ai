@@ -43,8 +43,8 @@
       galaxyStore: "",
       appGallery: "",
       googlePlay: "",
-      // Link dự phòng (nếu dùng Google Drive / GitHub Releases)
-      directApk: "https://github.com/releases"
+      // Link dự phòng (GitHub Release chính thức)
+      directApk: "https://github.com/duongdeptrai3011-jpg/nhom5-behavioral-ai/releases/download/v1.0.0/Nhom_5_Behavioral_AI_Signed.apk"
     }
   };
 })();
