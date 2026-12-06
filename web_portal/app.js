@@ -18,7 +18,7 @@
 
   // Store links
   const stores = cfg.STORES || {};
-  $("stAptoide").href = stores.aptoide || "#";
+  $("stApkpure").href = stores.apkpure || "https://apkpure.com/p/com.nhom5.behavioralai";
   $("stDirect").href = stores.directApk || "https://github.com/duongdeptrai3011-jpg/nhom5-behavioral-ai/releases/tag/v1.0.0";
   $("stAdmin").href = `${API}/admin`;
   $("authServerText").textContent = `Máy chủ: ${API}`;

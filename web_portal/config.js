@@ -38,13 +38,13 @@
     API_BASE_URL: resolvedApi.replace(/\/+$/, ""),
     APP_NAME: "Behavioral AI · Nhóm 05",
     STORES: {
-      // Thay "#" bằng link thật sau khi App đã được duyệt trên các kho:
-      aptoide: "https://nhom5-behavioral-ai.en.aptoide.com/app",
+      apkpure: "https://apkpure.com/p/com.nhom5.behavioralai",
+      aptoide: "",
       galaxyStore: "",
       appGallery: "",
       googlePlay: "",
-      // Link dự phòng (GitHub Release chính thức)
-      directApk: "https://github.com/duongdeptrai3011-jpg/nhom5-behavioral-ai/releases/download/v1.0.0/Nhom_5_Behavioral_AI_Signed.apk"
+      // Link tải trực tiếp GitHub Release chính thức
+      directApk: "https://github.com/duongdeptrai3011-jpg/nhom5-behavioral-ai/releases/download/v1.0.0/Nhom_5_Behavioral_AI_arm64_Signed.apk"
     }
   };
 })();
