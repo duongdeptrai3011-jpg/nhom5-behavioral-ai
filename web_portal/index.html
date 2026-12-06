@@ -11,30 +11,39 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- SUB-APPBAR (visible on tabs 1..5, hidden on Trang chủ & Auth) -->
+    <!-- SUB-APPBAR -->
     <header id="subAppBar" class="sub-appbar hidden">
-      <button class="icon-btn" id="btnBarAccount" title="Tài khoản & Tải App">👤</button>
+      <button class="icon-btn" id="btnBarAccount" title="Tài khoản & Tải App">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M7 18.5c1.3-2.2 3-3 5-3s3.7.8 5 3"/></svg>
+      </button>
       <div class="sub-appbar-title">PHÂN TÍCH HÀNH VI AI · NHÓM 05</div>
       <div style="display:flex;gap:2px">
-        <button class="icon-btn" id="btnBarFeedback" title="Gửi ý kiến góp ý" style="color:var(--cyan)">💬</button>
-        <button class="icon-btn" id="btnBarScan" title="Quét mặt">🛡</button>
+        <button class="icon-btn" id="btnBarFeedback" title="Gửi ý kiến góp ý" style="color:var(--cyan)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16v12H7l-3 3V4z"/><path d="M9 10h6M12 7v6"/></svg>
+        </button>
+        <button class="icon-btn" id="btnBarScan" title="Quét khuôn mặt">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1" fill="currentColor"/><circle cx="14.5" cy="11" r="1" fill="currentColor"/><path d="M9 15c1 .9 2 1.3 3 1.3s2-.4 3-1.3"/></svg>
+        </button>
       </div>
     </header>
 
     <main id="mainScroll" class="scroll-body">
-      <!-- SCREEN: AUTH -->
+      <!-- SCREEN: AUTH (Exact match to Flutter AuthScreen) -->
       <section id="viewAuth" class="auth-screen">
         <div class="top-bar">
           <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:0.6px">
-            <span style="color:var(--cyan)">🛡</span> BEHAVIORAL AI · NHÓM 05
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>BEHAVIORAL AI · NHÓM 05</span>
           </div>
-          <button class="chip" id="btnAuthStores" type="button">📲 Tải App Android</button>
+          <button class="icon-btn" id="btnAuthStores" type="button" title="Tải App Android / Kho ứng dụng">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          </button>
         </div>
 
         <h1 style="font-size:38px;line-height:1.02;font-weight:800;letter-spacing:-0.8px;margin-top:16px">
           PHÂN TÍCH<br />HÀNH VI AI
         </h1>
-        <p style="color:var(--muted);font-size:13px;line-height:1.45;margin-top:8px">
+        <p style="color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:8px">
           Đăng ký tài khoản để đồng bộ hồ sơ thẩm vấn, nhận diện nói dối FACS 478 điểm &amp; gửi phản hồi trực tiếp.
         </p>
 
@@ -43,23 +52,44 @@
           <button id="authTabLog" class="seg-btn" type="button">Đăng nhập</button>
         </div>
 
-        <div class="card" style="padding:18px">
+        <div class="card" style="padding:18px;border-radius:14px">
           <form id="authForm">
             <div id="authNameWrap">
               <label class="inp-label">Họ và tên</label>
-              <input id="authName" class="inp" type="text" placeholder="Ví dụ: Trần Văn An" />
+              <div class="inp-group">
+                <span class="inp-icon-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.4-3.3 4-5 7-5s5.6 1.7 7 5"/></svg>
+                </span>
+                <input id="authName" class="inp with-left" type="text" placeholder="Ví dụ: Trần Văn An" />
+              </div>
             </div>
+
             <label class="inp-label">Email hoặc Số điện thoại</label>
-            <input id="authContact" class="inp" type="text" placeholder="Ví dụ: 0912345678 hoặc email@gmail.com" required />
+            <div class="inp-group">
+              <span class="inp-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.3 7"/></svg>
+              </span>
+              <input id="authContact" class="inp with-left" type="text" placeholder="Ví dụ: 0912345678 hoặc email@gmail.com" required />
+            </div>
+
             <label class="inp-label">Mật khẩu</label>
-            <input id="authPass" class="inp" type="password" placeholder="Tối thiểu 4 ký tự" required />
+            <div class="inp-group" style="margin-bottom:16px">
+              <span class="inp-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </span>
+              <input id="authPass" class="inp with-left with-right" type="password" placeholder="Tối thiểu 4 ký tự" required />
+              <button type="button" id="btnTogglePass" class="inp-icon-right" title="Hiện/ẩn mật khẩu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
             <div id="authErr" class="err-box"></div>
             <button id="authSubmit" class="btn-full btn-cyan" type="submit">ĐĂNG KÝ &amp; BẮT ĐẦU</button>
           </form>
         </div>
 
-        <div class="card" style="margin-top:14px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11.5px">
-          <span>☁️</span>
+        <div class="card" style="margin-top:14px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11.5px;background:rgba(43,46,50,0.55);border:0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex-shrink:0"><path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.7 3.8 3.8 0 0 0 7 18z"/></svg>
           <span id="authServerText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
         </div>
 
@@ -68,12 +98,16 @@
         </button>
       </section>
 
-      <!-- TAB 0: TRANG CHỦ -->
+      <!-- TAB 0: TRANG CHỦ (Exact match to Flutter _dashboard) -->
       <section id="tab0" class="dash-bg hidden">
         <div class="top-bar">
-          <button class="icon-btn" id="btnHomeAccount" title="Tài khoản">👤</button>
+          <button class="icon-btn" id="btnHomeAccount" title="Tài khoản & Cài đặt máy chủ">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M7 18.5c1.3-2.2 3-3 5-3s3.7.8 5 3"/></svg>
+          </button>
           <div class="top-title">Phân Tích Hành Vi · Nhóm 05</div>
-          <button class="icon-btn" id="btnHomeFeedback" title="Gửi ý kiến góp ý" style="color:var(--cyan)">💬</button>
+          <button class="icon-btn" id="btnHomeFeedback" title="Gửi ý kiến góp ý sản phẩm" style="color:var(--cyan)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16v12H7l-3 3V4z"/><path d="M9 10h6M12 7v6"/></svg>
+          </button>
         </div>
 
         <div class="chip-row">
@@ -82,51 +116,19 @@
             <span id="homeBackendTxt">Trạng thái · Đang kết nối</span>
           </button>
           <button class="chip" id="chipUser" type="button">
-            <span style="color:var(--cyan)">👤</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.4-3.3 4-5 7-5s5.6 1.7 7 5"/></svg>
             <span id="homeUserTxt">Tài khoản</span>
           </button>
-          <button class="chip" id="chipStores" type="button" style="border:1px solid rgba(53,214,176,0.45)">
-            📲 Tải App Kho
+          <button class="chip" id="chipStores" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Tải App</span>
           </button>
         </div>
 
         <div class="hero-row">
           <div class="hero-big" id="heroTitle">SẴN<br />SÀNG</div>
-          <div class="hero-face-wrap" id="heroFaceBtn" title="Bấm để mở Quét mặt">
-            <!-- Exact BMW Studio Wireframe AI Head SVG -->
-            <svg viewBox="0 0 220 220" width="100%" height="100%">
-              <defs>
-                <radialGradient id="halo" cx="50%" cy="48%" r="48%">
-                  <stop offset="0%" stop-color="#35d6b0" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="#141618" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <circle cx="110" cy="110" r="100" fill="url(#halo)" stroke="#3e434a" stroke-width="1.2" />
-              <path d="M110 14 A96 96 0 0 1 198 150" fill="none" stroke="#9ea4ac" stroke-width="1.5" stroke-linecap="round" />
-              <ellipse cx="110" cy="108" rx="58" ry="76" fill="#6f757d" fill-opacity="0.35" stroke="#d5dae0" stroke-width="2" />
-              <g stroke="#d5dae0" stroke-opacity="0.45" stroke-width="1">
-                <line x1="110" y1="32" x2="110" y2="184" />
-                <line x1="60" y1="86" x2="160" y2="86" />
-                <line x1="64" y1="128" x2="156" y2="128" />
-                <line x1="110" y1="32" x2="82" y2="86" />
-                <line x1="110" y1="32" x2="138" y2="86" />
-                <line x1="82" y1="86" x2="110" y2="128" />
-                <line x1="138" y1="86" x2="110" y2="128" />
-                <line x1="82" y1="86" x2="138" y2="86" />
-                <line x1="110" y1="128" x2="86" y2="154" />
-                <line x1="110" y1="128" x2="134" y2="154" />
-                <line x1="86" y1="154" x2="134" y2="154" />
-                <line x1="86" y1="154" x2="110" y2="184" />
-                <line x1="134" y1="154" x2="110" y2="184" />
-              </g>
-              <circle cx="82" cy="86" r="10" fill="#141618" stroke="#35d6b0" stroke-width="3" />
-              <circle cx="138" cy="86" r="10" fill="#141618" stroke="#35d6b0" stroke-width="3" />
-              <circle cx="82" cy="86" r="3.5" fill="#fff" />
-              <circle cx="138" cy="86" r="3.5" fill="#fff" />
-              <circle cx="110" cy="128" r="3" fill="#fff" />
-              <circle cx="86" cy="154" r="2.5" fill="#fff" />
-              <circle cx="134" cy="154" r="2.5" fill="#fff" />
-            </svg>
+          <div class="hero-face-wrap" id="heroFaceBtn" title="Mở máy quét khuôn mặt">
+            <canvas id="heroFaceCanvas" width="430" height="430" style="width:100%;height:100%"></canvas>
           </div>
         </div>
 
@@ -136,11 +138,12 @@
           <div class="readiness-bar"><div id="readyFill" class="readiness-fill"></div></div>
           <div class="readiness-row">
             <div style="display:flex;align-items:center;gap:8px;color:#bfc4ca;font-size:13px">
-              <span>◎</span> Độ sẵn sàng máy quét
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              <span>Độ sẵn sàng máy quét</span>
             </div>
             <div>
               <strong id="readyPct" style="font-size:21px">100</strong>
-              <span style="color:#bfc4ca;font-size:13px"> % / </span>
+              <span style="color:#bfc4ca;font-size:13px"> %  /  </span>
               <strong style="font-size:21px">478</strong>
               <span style="color:#bfc4ca;font-size:13px"> điểm</span>
             </div>
@@ -148,52 +151,62 @@
         </div>
 
         <div class="card quick-bar">
-          <button class="icon-btn" onclick="window.__switchTab(1)" title="Quét mặt">☺</button>
-          <button class="icon-btn" onclick="window.__switchTab(1)" title="Thẩm vấn 5 câu">⚡</button>
-          <button class="icon-btn" onclick="window.__switchTab(2)" title="Phân tích Video">🎥</button>
-          <button class="icon-btn" onclick="window.__switchTab(3)" title="Giọng nói">🎙</button>
-          <button class="icon-btn" onclick="window.__switchTab(4)" title="Kho chứng cứ">🛡</button>
+          <button class="icon-btn" onclick="window.__switchTab(1)" title="Quét khuôn mặt">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1" fill="currentColor"/><circle cx="14.5" cy="11" r="1" fill="currentColor"/><path d="M9 15c1 .9 2 1.3 3 1.3s2-.4 3-1.3"/></svg>
+          </button>
+          <button class="icon-btn" onclick="window.__switchTab(1)" title="Thẩm vấn 10 giây">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6v2H9z"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.7.5 1 1.1 1 2.1h5c0-1 .3-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="window.__switchTab(2)" title="Phân tích Video">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="window.__switchTab(3)" title="Phân tích Giọng nói">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+          </button>
+          <button class="icon-btn" onclick="window.__switchTab(4)" title="Kho chứng cứ">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/></svg>
+          </button>
         </div>
 
         <div class="grid-2">
           <button class="feat-card" onclick="window.__switchTab(1)" type="button">
-            <span style="font-size:20px">📈</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M6 12h3l2-4 2.5 8 2-4H18"/></svg>
             <div class="feat-title">Phát Hiện Nói Dối</div>
             <div class="feat-sub">Quét khuôn mặt trực tiếp &amp; Thẩm vấn 5 câu</div>
           </button>
           <button class="feat-card" onclick="window.__switchTab(5)" type="button">
-            <span style="font-size:20px">✨</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
             <div class="feat-title">Trợ Lý Tâm Lý AI</div>
             <div class="feat-sub">Hỏi đáp giải mã hành vi &amp; dấu hiệu nói dối</div>
           </button>
           <button class="feat-card" onclick="window.__switchTab(2)" type="button">
-            <span style="font-size:20px">🎥</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
             <div class="feat-title">Phân Tích Video</div>
-            <div class="feat-sub">Đọc cử chỉ, ánh nhìn &amp; đánh giá độ tin cậy</div>
+            <div class="feat-sub">Đọc cử chỉ, ánh nhìn &amp; biểu đồ Radar 5 trục</div>
           </button>
           <button class="feat-card" onclick="window.__switchTab(4)" type="button">
-            <span style="font-size:20px">🛡</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/></svg>
             <div class="feat-title">Kho Chứng Cứ</div>
             <div class="feat-sub">Lưu trữ hồ sơ thẩm vấn &amp; đối chiếu SHA-256</div>
           </button>
         </div>
 
         <button class="banner-btn" id="btnHomeFeedbackCard" type="button">
-          <span style="font-size:22px;color:var(--cyan)">💬</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="1.9" style="flex-shrink:0"><path d="M4 4h16v12H7l-3 3V4z"/><path d="M9 10h6M12 7v6"/></svg>
           <div style="flex:1">
             <div style="font-weight:700;font-size:13.5px">Gửi Ý Kiến Góp Ý &amp; Đánh Giá Sản Phẩm</div>
-            <div style="color:var(--muted);font-size:11.5px">Đã thu thập: <span id="homeCountStats">0 user • 0 góp ý</span></div>
+            <div style="color:var(--muted);font-size:11.5px">Đóng góp nhận xét cho Nhóm 05 (<span id="homeCountStats">0 user • 0 góp ý</span>)</div>
           </div>
-          <span style="color:var(--cyan)">›</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
         </button>
 
         <button class="banner-btn" id="btnHomeStoreCard" type="button" style="border-color:var(--border)">
-          <span style="font-size:22px">📲</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" style="flex-shrink:0"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           <div style="flex:1">
-            <div style="font-weight:700;font-size:13.5px">Cài Đặt Ứng Dụng Android (Aptoide / APK Ký Số)</div>
-            <div style="color:var(--muted);font-size:11.5px">Cài đặt tiện lợi trên điện thoại · Không cần xin file thủ công</div>
+            <div style="font-weight:700;font-size:13.5px">Cài App Android (Aptoide / APK Ký Số)</div>
+            <div style="color:var(--muted);font-size:11.5px">Cài đặt tiện lợi trực tiếp · Không cần gửi file rời</div>
           </div>
-          <span style="color:var(--muted)">›</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ea4ac" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
         </button>
       </section>
 
@@ -201,23 +214,27 @@
       <section id="tab1" class="sub-page hidden">
         <h2 style="font-size:18px;font-weight:800;margin-bottom:4px">QUÉT KHUÔN MẶT TRỰC TIẾP</h2>
         <div id="scanSubtitle" style="font-size:12px;color:var(--cyan);margin-bottom:10px;font-weight:600">
-          Chờ khởi tạo Camera 478 điểm…
+          Đã sẵn sàng quét khuôn mặt 478 điểm
         </div>
 
         <div class="ctrl-row">
-          <button id="btnToggleCam" class="btn-full btn-cyan" type="button">▶ BẮT ĐẦU QUÉT</button>
+          <button id="btnToggleCam" class="btn-full btn-cyan" type="button">BẮT ĐẦU QUÉT</button>
           <label class="btn-full btn-outline" style="cursor:pointer">
-            🎞 UPLOAD VIDEO
+            UPLOAD VIDEO
             <input id="scanVideoFile" type="file" accept="video/*" class="hidden" />
           </label>
         </div>
 
         <div class="ctrl-row-2">
           <button id="btnStartQuiz" class="btn-full btn-amber" style="flex:1" type="button">
-            ⚡ THẨM VẤN 5 CÂU · BẮT NÓI DỐI
+            THẨM VẤN 5 CÂU · BẮT NÓI DỐI
           </button>
-          <button id="btnEditQuestions" class="ctrl-sq" type="button" title="Chỉnh sửa 5 câu hỏi">✎</button>
-          <button id="btnSaveScanVault" class="ctrl-sq" type="button" title="Lưu kết quả vào Kho chứng cứ">🛡</button>
+          <button id="btnEditQuestions" class="ctrl-round" type="button" title="Chỉnh sửa 5 câu hỏi">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h8"/><path d="M16 18l4-4 1.5 1.5-4 4H16v-1.5z"/></svg>
+          </button>
+          <button id="btnSaveScanVault" class="ctrl-round" type="button" title="Lưu kết quả vào Kho chứng cứ">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/></svg>
+          </button>
         </div>
 
         <div id="quizBanner" class="quiz-banner">
@@ -237,10 +254,10 @@
 
         <div class="ecg-card">
           <div class="ecg-head">
-            <span>📈 SÓNG CĂNG THẲNG &amp; NÓI DỐI</span>
+            <span>SÓNG CĂNG THẲNG &amp; NÓI DỐI</span>
             <span id="ecgBadge" style="color:var(--cyan)">TRUNG THỰC · 90%</span>
           </div>
-          <canvas id="ecgCanvas" width="420" height="72" style="width:100%;height:72px"></canvas>
+          <canvas id="ecgCanvas" width="380" height="68" style="width:100%;height:68px"></canvas>
         </div>
       </section>
 
@@ -251,7 +268,7 @@
           Chọn video phỏng vấn hoặc bài nói ngắn (&lt; 24MB) để AI phân tích ánh mắt, tư thế đầu &amp; độ tin cậy.
         </p>
         <div class="card" style="margin-bottom:12px">
-          <input id="vidInput" type="file" accept="video/*" class="inp" style="padding:8px" />
+          <input id="vidInput" type="file" accept="video/*" class="inp" style="padding:8px;margin-bottom:12px" />
           <button id="btnAnalyzeVid" class="btn-full btn-cyan" type="button">PHÂN TÍCH VIDEO NGAY</button>
         </div>
         <div id="vidResultBox" class="card hidden" style="font-size:13px;line-height:1.5"></div>
@@ -265,9 +282,9 @@
         </p>
         <div class="card" style="margin-bottom:12px">
           <div class="ctrl-row" style="margin-bottom:10px">
-            <button id="btnRecAudio" class="btn-full btn-red" type="button">🎙 GHI ÂM</button>
+            <button id="btnRecAudio" class="btn-full btn-red" type="button">GHI ÂM</button>
             <label class="btn-full btn-ghost" style="cursor:pointer">
-              📁 CHỌN FILE
+              CHỌN FILE
               <input id="audInput" type="file" accept="audio/*" class="hidden" />
             </label>
           </div>
@@ -285,7 +302,7 @@
         </p>
         <div class="card" style="margin-bottom:12px">
           <label class="inp-label">Tải file vào Kho băm SHA-256</label>
-          <input id="vaultFileInput" type="file" class="inp" style="padding:8px;margin-bottom:0" />
+          <input id="vaultFileInput" type="file" class="inp" style="padding:8px" />
         </div>
         <div id="vaultList" style="display:flex;flex-direction:column;gap:8px"></div>
       </section>
@@ -305,30 +322,55 @@
           <div class="bubble ai">Xin chào! Tôi là Trợ lý Phân tích Hành vi AI của Nhóm 05. Hãy hỏi tôi bất kỳ dấu hiệu nào bạn vừa quan sát!</div>
         </div>
         <div style="display:flex;gap:8px">
-          <input id="chatInp" class="inp" style="margin-bottom:0;flex:1" placeholder="Hỏi AI Profiler…" />
+          <input id="chatInp" class="inp" style="flex:1" placeholder="Hỏi AI Profiler…" />
           <button id="btnSendChat" class="btn-full btn-cyan" style="width:76px" type="button">Gửi</button>
         </div>
       </section>
     </main>
 
-    <!-- EXACT 6-TAB BOTTOM NAVIGATION -->
+    <!-- EXACT 6-TAB BOTTOM NAVIGATION (Monochrome Vector Icons matching Flutter) -->
     <nav id="bottomNav" class="bottom-nav hidden">
-      <button class="nav-item active" data-tab="0" type="button"><span>🏠</span><span>Trang chủ</span><span class="nav-ind"></span></button>
-      <button class="nav-item" data-tab="1" type="button"><span>☺</span><span>Quét mặt</span><span class="nav-ind"></span></button>
-      <button class="nav-item" data-tab="2" type="button"><span>🎥</span><span>Video</span><span class="nav-ind"></span></button>
-      <button class="nav-item" data-tab="3" type="button"><span>🎙</span><span>Giọng nói</span><span class="nav-ind"></span></button>
-      <button class="nav-item" data-tab="4" type="button"><span>🛡</span><span>Kho lưu</span><span class="nav-ind"></span></button>
-      <button class="nav-item" data-tab="5" type="button"><span>✨</span><span>Trợ lý AI</span><span class="nav-ind"></span></button>
+      <button class="nav-item active" data-tab="0" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span>Trang chủ</span>
+        <span class="nav-ind"></span>
+      </button>
+      <button class="nav-item" data-tab="1" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="11" r="1" fill="currentColor"/><circle cx="14.5" cy="11" r="1" fill="currentColor"/><path d="M9 15c1 .9 2 1.3 3 1.3s2-.4 3-1.3"/></svg>
+        <span>Quét mặt</span>
+        <span class="nav-ind"></span>
+      </button>
+      <button class="nav-item" data-tab="2" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+        <span>Video</span>
+        <span class="nav-ind"></span>
+      </button>
+      <button class="nav-item" data-tab="3" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        <span>Giọng nói</span>
+        <span class="nav-ind"></span>
+      </button>
+      <button class="nav-item" data-tab="4" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/></svg>
+        <span>Kho lưu</span>
+        <span class="nav-ind"></span>
+      </button>
+      <button class="nav-item" data-tab="5" type="button">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <span>Trợ lý AI</span>
+        <span class="nav-ind"></span>
+      </button>
     </nav>
 
-    <!-- MODAL: FEEDBACK -->
+    <!-- MODAL: FEEDBACK (Exact match to app_v7_feedback_dialog) -->
     <div id="modalFeedback" class="modal-backdrop">
       <div class="modal-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <strong style="font-size:15.5px">💬 Gửi Ý Kiến Góp Ý Sản Phẩm</strong>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#35d6b0" stroke-width="2"><path d="M4 4h16v12H7l-3 3V4z"/><path d="M9 10h6M12 7v6"/></svg>
+          <strong style="font-size:15.5px;flex:1">Gửi Ý Kiến Góp Ý Sản Phẩm</strong>
           <button class="icon-btn" onclick="window.__closeModals()" style="width:30px;height:30px">✕</button>
         </div>
-        <p style="font-size:12px;color:var(--muted)">Mỗi góp ý của bạn giúp Nhóm 05 cải thiện độ chính xác AI và trải nghiệm.</p>
+        <p style="font-size:12px;color:var(--muted)">Mỗi góp ý của bạn giúp Nhóm 05 cải thiện độ chính xác AI và trải nghiệm người dùng.</p>
         <div class="stars" id="fbStars">
           <button type="button" class="star-btn on" data-v="1">★</button>
           <button type="button" class="star-btn on" data-v="2">★</button>
@@ -338,30 +380,30 @@
         </div>
         <form id="fbForm">
           <label class="inp-label">Mục góp ý</label>
-          <select id="fbCat" class="inp">
+          <select id="fbCat" class="inp" style="margin-bottom:10px">
             <option>Tổng thể &amp; Trải nghiệm</option>
             <option>Quét khuôn mặt 478 điểm</option>
             <option>Phân tích Video / Giọng nói</option>
             <option>Trợ lý Tâm lý AI</option>
             <option>Giao diện &amp; Tốc độ</option>
           </select>
-          <label class="inp-label">Họ tên của bạn *</label>
-          <input id="fbName" class="inp" required placeholder="Nguyễn Văn A" />
-          <label class="inp-label">Email hoặc SĐT</label>
-          <input id="fbContact" class="inp" placeholder="0912345678" />
-          <label class="inp-label">Ý kiến đóng góp *</label>
-          <textarea id="fbComment" class="inp" rows="3" required placeholder="Bạn thích điểm nào? Cần cải thiện gì thêm?"></textarea>
+          <input id="fbName" class="inp" style="margin-bottom:10px" required placeholder="Họ tên của bạn" />
+          <input id="fbContact" class="inp" style="margin-bottom:10px" placeholder="Email hoặc SĐT" />
+          <textarea id="fbComment" class="inp" style="margin-bottom:12px" rows="3" required placeholder="Ý kiến đóng góp *"></textarea>
           <div id="fbErr" class="err-box"></div>
-          <button id="fbSubmit" class="btn-full btn-cyan" type="submit">Gửi góp ý</button>
+          <div style="display:flex;justify-content:flex-end;gap:10px">
+            <button type="button" class="icon-btn" onclick="window.__closeModals()" style="width:auto;padding:0 14px;color:var(--muted);font-weight:600">Hủy</button>
+            <button id="fbSubmit" class="btn-full btn-cyan" style="width:auto;padding:0 20px;border-radius:999px" type="submit">Gửi góp ý</button>
+          </div>
         </form>
       </div>
     </div>
 
-    <!-- MODAL: STORES & ACCOUNT -->
+    <!-- MODAL: STORES -->
     <div id="modalStores" class="modal-backdrop">
       <div class="modal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong style="font-size:15.5px">📲 Cài App Android Từ Kho</strong>
+          <strong style="font-size:15.5px">Cài App Android Từ Kho</strong>
           <button class="icon-btn" onclick="window.__closeModals()" style="width:30px;height:30px">✕</button>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
@@ -379,7 +421,7 @@
     <div id="modalQuestions" class="modal-backdrop">
       <div class="modal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong style="font-size:15px">✎ Chỉnh sửa 5 câu hỏi thẩm vấn</strong>
+          <strong style="font-size:15px">Chỉnh sửa 5 câu hỏi thẩm vấn</strong>
           <button class="icon-btn" onclick="window.__closeModals()" style="width:30px;height:30px">✕</button>
         </div>
         <div id="qEditInputs"></div>

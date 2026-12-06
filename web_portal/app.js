@@ -36,11 +36,116 @@
     el.classList.add("show");
   }
 
+  // ---- Exact Flutter HeroAiFaceSculpture Port ----
+  function drawHeroFace(online) {
+    const cv = $("heroFaceCanvas");
+    if (!cv) return;
+    const c = cv.getContext("2d");
+    const w = cv.width;
+    const h = cv.height;
+    c.clearRect(0, 0, w, h);
+
+    const cx = w * 0.54;
+    const cy = h * 0.50;
+    const r = w * 0.38;
+
+    // Studio radial backlight
+    const grd = c.createRadialGradient(cx, cy, 0, cx, cy, r * 1.35);
+    grd.addColorStop(0, "rgba(255,255,255,0.22)");
+    grd.addColorStop(0.55, "rgba(255,255,255,0.05)");
+    grd.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = grd;
+    c.beginPath();
+    c.arc(cx, cy, r * 1.35, 0, Math.PI * 2);
+    c.fill();
+
+    // Outer orbital scanner rings
+    c.strokeStyle = "rgba(255,255,255,0.16)";
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = "rgba(255,255,255,0.55)";
+    c.lineWidth = 3.6;
+    c.beginPath();
+    c.arc(cx, cy, r * 1.02, -0.8, -0.8 + 2.3);
+    c.stroke();
+
+    // Sculpted futuristic metallic silver face silhouette
+    c.save();
+    c.beginPath();
+    c.moveTo(cx, cy - r * 0.92);
+    c.bezierCurveTo(cx + r * 0.72, cy - r * 0.90, cx + r * 0.78, cy - r * 0.10, cx + r * 0.56, cy + r * 0.42);
+    c.bezierCurveTo(cx + r * 0.36, cy + r * 0.84, cx + r * 0.14, cy + r * 0.95, cx, cy + r * 0.96);
+    c.bezierCurveTo(cx - r * 0.14, cy + r * 0.95, cx - r * 0.36, cy + r * 0.84, cx - r * 0.56, cy + r * 0.42);
+    c.bezierCurveTo(cx - r * 0.78, cy - r * 0.10, cx - r * 0.72, cy - r * 0.90, cx, cy - r * 0.92);
+    c.closePath();
+
+    const fg = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    fg.addColorStop(0, "rgba(245,247,250,0.92)");
+    fg.addColorStop(0.5, "rgba(170,178,188,0.78)");
+    fg.addColorStop(1, "rgba(62,68,76,0.88)");
+    c.fillStyle = fg;
+    c.fill();
+
+    c.strokeStyle = "rgba(255,255,255,0.9)";
+    c.lineWidth = 3.2;
+    c.stroke();
+    c.restore();
+
+    // Wireframe mesh
+    c.strokeStyle = "rgba(26,29,33,0.45)";
+    c.lineWidth = 2;
+    const drawLn = (x1, y1, x2, y2) => {
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    };
+    drawLn(cx, cy - r * 0.90, cx, cy + r * 0.94);
+    drawLn(cx - r * 0.62, cy - r * 0.16, cx + r * 0.62, cy - r * 0.16);
+    drawLn(cx - r * 0.52, cy + r * 0.24, cx + r * 0.52, cy + r * 0.24);
+
+    const nodes = [
+      [cx, cy - r * 0.64],
+      [cx - r * 0.32, cy - r * 0.18],
+      [cx + r * 0.32, cy - r * 0.18],
+      [cx, cy + r * 0.12],
+      [cx - r * 0.26, cy + r * 0.46],
+      [cx + r * 0.26, cy + r * 0.46],
+      [cx, cy + r * 0.78],
+    ];
+    [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [0, 3], [1, 4], [2, 5], [3, 4], [3, 5], [4, 5], [4, 6], [5, 6], [3, 6]]
+      .forEach(([a, b]) => drawLn(nodes[a][0], nodes[a][1], nodes[b][0], nodes[b][1]));
+
+    const iris = online ? "#35D6B0" : "#FFB703";
+    [nodes[1], nodes[2]].forEach(([ex, ey]) => {
+      c.fillStyle = "#141618";
+      c.beginPath(); c.arc(ex, ey, 15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = iris;
+      c.beginPath(); c.arc(ex, ey, 8.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#fff";
+      c.beginPath(); c.arc(ex, ey, 3.6, 0, Math.PI * 2); c.fill();
+    });
+    c.fillStyle = "#fff";
+    nodes.forEach(([nx, ny]) => {
+      c.beginPath(); c.arc(nx, ny, 4.6, 0, Math.PI * 2); c.fill();
+    });
+  }
+  drawHeroFace(true);
+
+  $("btnTogglePass")?.addEventListener("click", () => {
+    const inp = $("authPass");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
+
   // ---- Navigation & App Shell State ----
   function updateShell() {
     const loggedOrGuest = Boolean(currentUser || sessionStorage.getItem("bai_guest") === "1");
     $("viewAuth").classList.toggle("hidden", loggedOrGuest);
     $("bottomNav").classList.toggle("hidden", !loggedOrGuest);
+    $("mainScroll").classList.toggle("no-nav", !loggedOrGuest);
     $("subAppBar").classList.toggle("hidden", !loggedOrGuest || currentTab === 0);
 
     for (let i = 0; i <= 5; i++) {
@@ -84,6 +189,7 @@
       $("readyPct").textContent = "100";
       $("readyFill").style.width = "100%";
       $("homeUpdateLine").textContent = `Cập nhật lúc ${t} • Hệ thống AI hoạt động tốt (${h.gemini_model || "Gemini"})`;
+      drawHeroFace(true);
     } catch (_) {
       $("homeDot").classList.remove("on");
       $("homeBackendTxt").textContent = "Trạng thái · Ngoại tuyến";
@@ -91,6 +197,7 @@
       $("readyPct").textContent = "65";
       $("readyFill").style.width = "65%";
       $("homeUpdateLine").textContent = `Cập nhật lúc ${t} • Chế độ cục bộ (Chờ Cloud AI)`;
+      drawHeroFace(false);
     }
 
     try {
