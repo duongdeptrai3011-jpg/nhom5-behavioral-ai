@@ -32,6 +32,7 @@ MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_MB", "24")) * 1024 * 1024
 def health():
     return {
         "status": "ok",
+        "storage": "postgres" if db.USE_POSTGRES else "sqlite",
         "gemini_configured": bool(GEMINI_KEY),
         "hume_configured": bool(HUME_KEY),
         "gemini_model": GEMINI_MODEL,

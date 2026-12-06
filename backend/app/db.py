@@ -18,23 +18,39 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "behavioral_ai.db"
 GOOGLE_SHEET_WEBHOOK = os.getenv("GOOGLE_SHEET_WEBHOOK", "").strip()
 
+_RAW_DB_URL = os.getenv("DATABASE_URL", "").strip()
+if _RAW_DB_URL.startswith("postgres://"):
+    _RAW_DB_URL = "postgresql://" + _RAW_DB_URL[len("postgres://") :]
+DATABASE_URL = _RAW_DB_URL
+USE_POSTGRES = bool(DATABASE_URL)
+
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _connect() -> sqlite3.Connection:
+def _connect():
+    if USE_POSTGRES:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row)
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
 
+def _q(sql: str) -> str:
+    return sql.replace("?", "%s") if USE_POSTGRES else sql
+
+
 def init_db() -> None:
+    id_col = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with _connect() as conn:
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 full_name TEXT NOT NULL,
                 contact TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
@@ -46,9 +62,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS feedbacks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {id_col},
                 user_name TEXT NOT NULL,
                 contact TEXT NOT NULL,
                 rating INTEGER NOT NULL,
@@ -94,18 +110,29 @@ def register_user(full_name: str, contact: str, password: str, source: str = "an
     token = secrets.token_urlsafe(24)
 
     with _connect() as conn:
-        existing = conn.execute("SELECT id FROM users WHERE contact = ?", (norm_contact,)).fetchone()
+        existing = conn.execute(_q("SELECT id FROM users WHERE contact = ?"), (norm_contact,)).fetchone()
         if existing:
             raise ValueError("Email hoặc Số điện thoại này đã được đăng ký.")
-        cur = conn.execute(
-            """
-            INSERT INTO users (full_name, contact, password_hash, token, source, created_at, last_login_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (full_name.strip(), norm_contact, pwd_hash, token, source, now, now),
-        )
+        if USE_POSTGRES:
+            row = conn.execute(
+                """
+                INSERT INTO users (full_name, contact, password_hash, token, source, created_at, last_login_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (full_name.strip(), norm_contact, pwd_hash, token, source, now, now),
+            ).fetchone()
+            uid = row["id"]
+        else:
+            cur = conn.execute(
+                """
+                INSERT INTO users (full_name, contact, password_hash, token, source, created_at, last_login_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (full_name.strip(), norm_contact, pwd_hash, token, source, now, now),
+            )
+            uid = cur.lastrowid
         conn.commit()
-        uid = cur.lastrowid
         return {
             "token": token,
             "user": {
@@ -122,12 +149,12 @@ def login_user(contact: str, password: str) -> Dict[str, Any]:
     norm_contact = contact.strip().lower()
     now = _utc_now()
     with _connect() as conn:
-        row = conn.execute("SELECT * FROM users WHERE contact = ?", (norm_contact,)).fetchone()
+        row = conn.execute(_q("SELECT * FROM users WHERE contact = ?"), (norm_contact,)).fetchone()
         if not row or not _verify_password(password, row["password_hash"]):
             raise ValueError("Sai thông tin đăng nhập hoặc mật khẩu.")
         token = secrets.token_urlsafe(24)
         conn.execute(
-            "UPDATE users SET token = ?, last_login_at = ? WHERE id = ?",
+            _q("UPDATE users SET token = ?, last_login_at = ? WHERE id = ?"),
             (token, now, row["id"]),
         )
         conn.commit()
@@ -153,30 +180,37 @@ def save_feedback(
 ) -> Dict[str, Any]:
     now = _utc_now()
     clean_rating = max(1, min(5, int(rating)))
+    clean_name = user_name.strip() or "Người dùng ẩn danh"
+    clean_cat = category.strip() or "Chung"
     with _connect() as conn:
-        cur = conn.execute(
-            """
-            INSERT INTO feedbacks (user_name, contact, rating, category, comment, source, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                user_name.strip() or "Người dùng ẩn danh",
-                contact.strip(),
-                clean_rating,
-                category.strip() or "Chung",
-                comment.strip(),
-                source,
-                now,
-            ),
-        )
+        if USE_POSTGRES:
+            row = conn.execute(
+                """
+                INSERT INTO feedbacks (user_name, contact, rating, category, comment, source, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (clean_name, contact.strip(), clean_rating, clean_cat, comment.strip(), source, now),
+            ).fetchone()
+            fid = row["id"]
+        else:
+            cur = conn.execute(
+                """
+                INSERT INTO feedbacks (user_name, contact, rating, category, comment, source, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (clean_name, contact.strip(), clean_rating, clean_cat, comment.strip(), source, now),
+            )
+            fid = cur.lastrowid
         conn.commit()
-        total = conn.execute("SELECT COUNT(*) FROM feedbacks").fetchone()[0]
+        cnt_row = conn.execute("SELECT COUNT(*) AS cnt FROM feedbacks").fetchone()
+        total = cnt_row["cnt"]
         return {
-            "id": cur.lastrowid,
-            "user_name": user_name.strip() or "Người dùng ẩn danh",
+            "id": fid,
+            "user_name": clean_name,
             "contact": contact.strip(),
             "rating": clean_rating,
-            "category": category.strip() or "Chung",
+            "category": clean_cat,
             "comment": comment.strip(),
             "source": source,
             "created_at": now,
